@@ -185,8 +185,8 @@ const chart = new Chart(document.getElementById('chartPeso').getContext('2d'), {
     ]},
     options: { responsive:true, interaction:{mode:'index',intersect:false}, plugins:{legend:{position:'top'}},
         scales: {
-            yPeso: { type:'linear', position:'left',  title:{display:true, text:T.peso} },
-            yImc:  { type:'linear', position:'right', title:{display:true, text:T.imc}, grid:{drawOnChartArea:false} }
+            yPeso: { type:'linear', position:'left',  grace:'12%', title:{display:true, text:T.peso} },
+            yImc:  { type:'linear', position:'right', grace:'12%', title:{display:true, text:T.imc}, grid:{drawOnChartArea:false} }
         } }
 });
 function setModo(m) {
@@ -205,7 +205,7 @@ new Chart(document.getElementById('chartGlu').getContext('2d'), {
         { label: <?php echo json_encode($en?'Glucose (mg/dL)':'Glucosa (mg/dL)'); ?>, data: <?php echo json_encode($sgData['glucosa']); ?>, yAxisID:'y1', borderColor:'#d9534f', backgroundColor:'rgba(217,83,79,.12)', tension:.3, spanGaps:true, pointRadius:4, pointHoverRadius:6, fill:true },
         { label:'HbA1c (%)', data: <?php echo json_encode($sgData['hba1c']); ?>, yAxisID:'y2', borderColor:'#6f42c1', backgroundColor:'rgba(111,66,193,.08)', tension:.3, spanGaps:true, pointRadius:4, pointHoverRadius:6, fill:false }
     ]},
-    options: Object.assign({}, _baseOpts, { scales:{ y1:{type:'linear',position:'left',title:{display:true,text:'mg/dL'}}, y2:{type:'linear',position:'right',title:{display:true,text:'%'},grid:{drawOnChartArea:false}} } })
+    options: Object.assign({}, _baseOpts, { scales:{ y1:{type:'linear',position:'left',grace:'12%',title:{display:true,text:'mg/dL'}}, y2:{type:'linear',position:'right',grace:'12%',title:{display:true,text:'%'},grid:{drawOnChartArea:false}} } })
 });
 <?php endif; ?>
 
@@ -216,7 +216,7 @@ new Chart(document.getElementById('chartPre').getContext('2d'), {
         { label: <?php echo json_encode($en?'Systolic (mmHg)':'Sistólica (mmHg)'); ?>, data: <?php echo json_encode($sgData['pa_sistolica']); ?>, borderColor:'#d9534f', backgroundColor:'rgba(217,83,79,.10)', tension:.3, spanGaps:true, pointRadius:4, pointHoverRadius:6, fill:false },
         { label: <?php echo json_encode($en?'Diastolic (mmHg)':'Diastólica (mmHg)'); ?>, data: <?php echo json_encode($sgData['pa_diastolica']); ?>, borderColor:'#2f6fb0', backgroundColor:'rgba(47,111,176,.10)', tension:.3, spanGaps:true, pointRadius:4, pointHoverRadius:6, fill:false }
     ]},
-    options: Object.assign({}, _baseOpts, { scales:{ y:{type:'linear',position:'left',title:{display:true,text:'mmHg'}} } })
+    options: Object.assign({}, _baseOpts, { scales:{ y:{type:'linear',position:'left',grace:'12%',title:{display:true,text:'mmHg'}} } })
 });
 <?php endif; ?>
 
@@ -229,7 +229,7 @@ new Chart(document.getElementById('chartLip').getContext('2d'), {
         { label:'HDL', data: <?php echo json_encode($sgData['col_hdl']); ?>, borderColor:'#2e9e5b', backgroundColor:'rgba(46,158,91,.08)', tension:.3, spanGaps:true, pointRadius:4, pointHoverRadius:6, fill:false },
         { label: <?php echo json_encode($en?'Triglycerides':'Triglicéridos'); ?>, data: <?php echo json_encode($sgData['triglic']); ?>, borderColor:'#2f6fb0', backgroundColor:'rgba(47,111,176,.08)', tension:.3, spanGaps:true, pointRadius:4, pointHoverRadius:6, fill:false }
     ]},
-    options: Object.assign({}, _baseOpts, { scales:{ y:{type:'linear',position:'left',title:{display:true,text:'mg/dL'}} } })
+    options: Object.assign({}, _baseOpts, { scales:{ y:{type:'linear',position:'left',grace:'12%',title:{display:true,text:'mg/dL'}} } })
 });
 <?php endif; ?>
 </script>

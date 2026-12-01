@@ -1271,7 +1271,7 @@ function _generarGraficaPesoAislada(labels, pesos, imcs, titulo){
       +         '{label:D.pesoLbl,data:D.pesos,yAxisID:"yPeso",borderColor:"#3d5af1",backgroundColor:"rgba(61,90,241,.12)",tension:.3,spanGaps:true,pointRadius:3,fill:true},'
       +         '{label:D.imcLbl,data:D.imcs,yAxisID:"yImc",borderColor:"#e67e22",backgroundColor:"rgba(230,126,34,.10)",tension:.3,spanGaps:true,pointRadius:3,fill:false}]},'
       +       'options:{responsive:false,animation:false,plugins:{legend:{position:"top"},title:{display:true,text:D.title}},'
-      +       'scales:{yPeso:{type:"linear",position:"left",title:{display:true,text:D.pesoLbl}},yImc:{type:"linear",position:"right",title:{display:true,text:D.imcLbl},grid:{drawOnChartArea:false}}}},plugins:[fondo]});'
+      +       'scales:{yPeso:{type:"linear",position:"left",grace:"12%",title:{display:true,text:D.pesoLbl}},yImc:{type:"linear",position:"right",grace:"12%",title:{display:true,text:D.imcLbl},grid:{drawOnChartArea:false}}}},plugins:[fondo]});'
       +       'setTimeout(function(){ try{ post(document.getElementById("c").toDataURL("image/png",1.0)); }catch(e){ post(""); } },80);'
       +     '}catch(e){ post(""); }'
       +   '}'
@@ -1316,8 +1316,8 @@ function insertarEvolucionSignos(tipo){
     if (activos.length === 0) { alert(SG_TXT.noData); return; }
     var usaY2 = activos.some(function (m) { return m.axis === 'y2'; });
     function unidadEje(ax){ for (var i = 0; i < activos.length; i++) { if (activos[i].axis === ax) return activos[i].unit; } return ''; }
-    var scales = { y1: { type:'linear', position:'left', title:{ display:true, text: unidadEje('y1') } } };
-    if (usaY2) scales.y2 = { type:'linear', position:'right', title:{ display:true, text: unidadEje('y2') }, grid:{ drawOnChartArea:false } };
+    var scales = { y1: { type:'linear', position:'left', grace:'12%', title:{ display:true, text: unidadEje('y1') } } };
+    if (usaY2) scales.y2 = { type:'linear', position:'right', grace:'12%', title:{ display:true, text: unidadEje('y2') }, grid:{ drawOnChartArea:false } };
     var cfg = {
         type:'line',
         data:{ labels: labs, datasets: activos.map(function (m) {
