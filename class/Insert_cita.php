@@ -33,6 +33,10 @@ $recurEndDate  = trim($_POST['recurEndDate']             ?? '');
 // (las asistentes resuelven los choques manualmente).
 $dobleReserva  = !empty($_POST['dobleReserva']);
 
+// Forma de pago OBLIGATORIA al crear la cita: 'cash' o 'seguro'. Si es 'seguro',
+// el paciente debe tener un seguro cargado (se valida más abajo).
+$formaPago = strtolower(trim($_POST['formaPago'] ?? ''));
+
 if (!$fechafactura || !$IdPaciente || !$timeIni || !$Idconsulta || !$IdDoctor) {
     echo "<script>alert('Datos incompletos. Por favor complete todos los campos.'); history.back();</script>";
     exit;
@@ -78,6 +82,34 @@ if ($faltantes) {
     }
     echo "<script>alert(".json_encode($msg, JSON_UNESCAPED_UNICODE)."); history.back();</script>";
     exit;
+}
+
+// ── Regla: forma de pago OBLIGATORIA (Cash / Insurance) ───────────────────────
+//     - Debe elegirse 'cash' o 'seguro'; sin eso NO se crea la cita.
+//     - Si es 'seguro', el paciente debe tener un seguro cargado y activo.
+//       Así se obliga a registrar el seguro en vez de dejarlo "de palabra".
+// Columna FORMA_PAGO en AG_CITA, self-healing (se crea sola si no existe).
+if ((int)$conexion->query("SELECT COUNT(*) c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$dbEscC' AND TABLE_NAME='AG_CITA' AND COLUMN_NAME='FORMA_PAGO'")->fetch_assoc()['c'] === 0) {
+    @$conexion->query("ALTER TABLE AG_CITA ADD COLUMN FORMA_PAGO VARCHAR(10) NULL");
+}
+if ($formaPago !== 'cash' && $formaPago !== 'seguro') {
+    $msg = $en ? 'Please choose the payment type (Cash or Insurance) before scheduling the appointment.'
+               : 'Elige la forma de pago (Cash o Insurance) antes de crear la cita.';
+    echo "<script>alert(".json_encode($msg, JSON_UNESCAPED_UNICODE)."); history.back();</script>";
+    exit;
+}
+if ($formaPago === 'seguro') {
+    $tieneSeguro = 0;
+    if ((int)$conexion->query("SELECT COUNT(*) c FROM information_schema.TABLES WHERE TABLE_SCHEMA='$dbEscC' AND TABLE_NAME='paciente_seguro'")->fetch_assoc()['c'] > 0) {
+        $q = $conexion->query("SELECT COUNT(*) c FROM paciente_seguro WHERE IDPACIENTE=".(int)$IdPaciente." AND estado=1");
+        $tieneSeguro = $q ? (int)$q->fetch_assoc()['c'] : 0;
+    }
+    if ($tieneSeguro === 0) {
+        $msg = $en ? "You chose Insurance, but this patient has no insurance on file. Add the insurance in the patient's record (Patient insurance) and try again."
+                   : "Elegiste Insurance (seguro), pero este paciente no tiene un seguro registrado. Agrega el seguro en la ficha del paciente (Patient insurance) y vuelve a intentar.";
+        echo "<script>alert(".json_encode($msg, JSON_UNESCAPED_UNICODE)."); history.back();</script>";
+        exit;
+    }
 }
 
 // Calcular hora final (+1 hora): toda cita dura 1 hora (como Kalix)
@@ -141,8 +173,8 @@ $stmt_valida = $conexion->prepare(
 );
 $stmt_insert = $conexion->prepare(
     "INSERT INTO AG_CITA (IDPACIENTE, IDTIPOCONSULTA, IDDOCTOR, IDUSUARIO,
-                          FECHA_CITA, HORA_INICIO, HORA_FIN, IDAGENCIA, ESTADO_CITA, ESTADO, COMENTARIO)
-     VALUES (?, ?, ?, ?, ?, ?, ?, NULLIF(?, 0), 'Pendiente', 'A', '')"
+                          FECHA_CITA, HORA_INICIO, HORA_FIN, IDAGENCIA, ESTADO_CITA, ESTADO, COMENTARIO, FORMA_PAGO)
+     VALUES (?, ?, ?, ?, ?, ?, ?, NULLIF(?, 0), 'Pendiente', 'A', '', ?)"
 );
 
 $primeraIdCita     = 0;
@@ -167,9 +199,9 @@ foreach ($fechasSerie as $f) {
         }
     }
 
-    $stmt_insert->bind_param("iiiisssi",
+    $stmt_insert->bind_param("iiiisssis",
         $IdPaciente, $Idconsulta, $IdDoctor, $idUsuario,
-        $f, $timeIni, $timeFin, $IdAgencia
+        $f, $timeIni, $timeFin, $IdAgencia, $formaPago
     );
     if (!$stmt_insert->execute()) {
         $fallosInsert++;
@@ -231,8 +263,9 @@ if ($dbName) {
     }
 }
 
+$pagoTxt = ($formaPago === 'seguro') ? 'Insurance' : 'Cash';
 auditar($conexion, 'Agenda', 'crear', 'AG_CITA', $primeraIdCita,
-    'Creó '.$creadas.' cita(s)'.($tieneSerie ? ' (serie)' : '').' desde '.$primeraFechaOK.' '.$timeIni);
+    'Creó '.$creadas.' cita(s)'.($tieneSerie ? ' (serie)' : '').' desde '.$primeraFechaOK.' '.$timeIni.' · '.$pagoTxt);
 
 // El correo se enviará solo por la PRIMERA cita creada.
 $fechafactura = $primeraFechaOK;

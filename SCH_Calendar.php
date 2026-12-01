@@ -673,6 +673,21 @@ if ((int)($conexion->query("SHOW TABLES LIKE 'ausencias_doctor'")->num_rows ?? 0
                             <?php endforeach; ?>
                         </select>
                     </div>
+                    <!-- ── Forma de pago (OBLIGATORIA): Cash / Insurance ───────── -->
+                    <div class="mb-3">
+                        <label class="form-label"><i class="bi bi-credit-card me-1"></i><?php te('cal.payment'); ?></label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="formaPago" id="pagoCash" value="cash" required>
+                                <label class="form-check-label" for="pagoCash"><?php te('cal.paymentCash'); ?></label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="formaPago" id="pagoSeguro" value="seguro" required>
+                                <label class="form-check-label" for="pagoSeguro"><?php te('cal.paymentInsurance'); ?></label>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- ── Recurrencia (opcional) ─────────────────────────────── -->
                     <div class="mb-2">
                         <label class="form-label mb-1"><i class="bi bi-arrow-repeat me-1"></i><?php te('cal.recur.title'); ?></label>
