@@ -1,5 +1,6 @@
 <?php
 ob_start();
+require_once(__DIR__ . "/class/safe_boot.php"); // fatal -> "servidor ocupado" (no 500 crudo)
 session_start();
 require_once("class/funciones.php");
 require_once("class/conexionBD.php");

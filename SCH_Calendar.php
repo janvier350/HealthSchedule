@@ -1,5 +1,6 @@
 <?php
 ob_start();
+require_once(__DIR__ . "/class/safe_boot.php"); // fatal -> "servidor ocupado" (no 500 crudo)
 require_once(__DIR__ . "/class/sesion.php");
 iniciar_sesion_persistente(); // cookie persistente 24 h (ver class/sesion.php)
 require_once("class/funciones.php");
