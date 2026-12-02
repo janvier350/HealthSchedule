@@ -16,6 +16,13 @@ if (isset($_SESSION['expire']) && time() > $_SESSION['expire']) {
     exit();
 }
 
+// Base de datos sin respuesta (MySQL saturado / hosting con problemas):
+// mostramos "servidor ocupado" con reintento en vez de un HTTP 500 crudo.
+if (!$conexion) {
+    header("Location: ocupado.php?from=home.php");
+    exit();
+}
+
 $hoy     = date('Y-m-d');
 $mes     = date('m');
 $anio    = date('Y');

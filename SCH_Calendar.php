@@ -19,6 +19,16 @@ if(isset($_SESSION['expire']) && $now > $_SESSION['expire']){
     exit();
 }
 
+// Si la base de datos no respondió (MySQL saturado / hosting con problemas),
+// conectarse() devuelve false. En vez de reventar con un "HTTP 500" crudo en
+// la primera consulta, mostramos una página de "servidor ocupado" con
+// reintento automático. Así un pico de conexiones no deja el calendario en
+// blanco con un error alarmante.
+if (!$conexion) {
+    header("Location: ocupado.php?from=SCH_Calendar.php");
+    exit();
+}
+
 $colorTipoDefault = '#3788d8';
 
 // ¿Existe la columna IDSERIE? (la agrega migrar_serie_cita.php)
