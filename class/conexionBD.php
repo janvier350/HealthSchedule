@@ -54,4 +54,23 @@ function conectarse()
 
     return $link;
 }
+
+/**
+ * bd_disponible() — ¿la base de datos responde de verdad?
+ *
+ * No basta con que conectarse() devuelva un enlace: con el disco del servidor
+ * lleno, la conexión se logra pero CUALQUIER consulta devuelve false, y el
+ * código revienta con un fatal (Call to a member function fetch_assoc() on
+ * false). Esta función hace una consulta trivial (SELECT 1) para confirmar
+ * que el servidor realmente puede responder, y así las páginas pueden
+ * redirigir a "servidor ocupado" limpiamente, sin generar un fatal en el log.
+ */
+function bd_disponible($conexion)
+{
+    if (!$conexion) { return false; }
+    $r = @mysqli_query($conexion, "SELECT 1");
+    if (!$r) { return false; }
+    @mysqli_free_result($r);
+    return true;
+}
 ?>
