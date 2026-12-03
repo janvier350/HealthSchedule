@@ -19,7 +19,7 @@ if (isset($_SESSION['expire']) && time() > $_SESSION['expire']) {
 
 // Base de datos sin respuesta (MySQL saturado / hosting con problemas):
 // mostramos "servidor ocupado" con reintento en vez de un HTTP 500 crudo.
-if (!$conexion) {
+if (!bd_disponible($conexion)) {
     header("Location: ocupado.php?from=home.php");
     exit();
 }

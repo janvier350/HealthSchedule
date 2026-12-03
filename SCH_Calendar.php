@@ -25,7 +25,7 @@ if(isset($_SESSION['expire']) && $now > $_SESSION['expire']){
 // la primera consulta, mostramos una página de "servidor ocupado" con
 // reintento automático. Así un pico de conexiones no deja el calendario en
 // blanco con un error alarmante.
-if (!$conexion) {
+if (!bd_disponible($conexion)) {
     header("Location: ocupado.php?from=SCH_Calendar.php");
     exit();
 }
