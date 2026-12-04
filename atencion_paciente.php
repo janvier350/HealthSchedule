@@ -489,43 +489,55 @@ $enA = (current_lang() === 'en');
     </div>
 </div>
 
-<!-- Pop-up que salta al abrir la atención -->
-<div class="modal fade" id="modalAlertaPaciente" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content" style="border-top:5px solid #dc3545;">
-      <div class="modal-header" style="background:#fde8e8;">
-        <h5 class="modal-title" style="color:#842029;">
-          <i class="bi bi-exclamation-triangle-fill me-2"></i><?php echo $enA ? 'Patient alert' : 'Alerta del paciente'; ?>
-        </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <div class="mb-2"><strong><?php echo h($d['NOMBRES'].' '.$d['APELLIDOS']); ?></strong></div>
-        <?php if ($alertaTxt !== ''): ?>
-          <div class="mb-2"><span class="badge bg-danger"><?php echo $enA ? 'Alert' : 'Alerta'; ?></span><div class="mt-1"><?php echo nl2br(h($alertaTxt)); ?></div></div>
-        <?php endif; ?>
-        <?php if ($notesTxt !== ''): ?>
-          <div class="mb-1"><span class="badge bg-secondary"><?php echo $enA ? 'Important notes' : 'Notas importantes'; ?></span><div class="mt-1"><?php echo nl2br(h($notesTxt)); ?></div></div>
-        <?php endif; ?>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-danger" data-bs-dismiss="modal"><?php echo $enA ? 'Got it' : 'Entendido'; ?></button>
-      </div>
+<!-- Pop-up PROPIO (sin Bootstrap) que salta al abrir la atención.
+     La plantilla del tema interfiere con el modal de Bootstrap (no dejaba
+     cerrarlo), así que usamos un overlay autónomo con su propio cierre. -->
+<div id="alertaPacOverlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;
+     z-index:100000;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:16px;">
+  <div role="dialog" aria-modal="true" style="background:#fff;max-width:460px;width:100%;
+       border-radius:12px;border-top:5px solid #dc3545;box-shadow:0 12px 40px rgba(0,0,0,.3);overflow:hidden;">
+    <div style="display:flex;align-items:center;justify-content:space-between;background:#fde8e8;padding:14px 18px;">
+      <strong style="color:#842029;font-size:1.05rem;">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i><?php echo $enA ? 'Patient alert' : 'Alerta del paciente'; ?>
+      </strong>
+      <button type="button" id="alertaPacX" aria-label="Close"
+              style="border:0;background:transparent;font-size:1.6rem;line-height:1;cursor:pointer;color:#842029;">&times;</button>
+    </div>
+    <div style="padding:18px;">
+      <div style="margin-bottom:8px;"><strong><?php echo h($d['NOMBRES'].' '.$d['APELLIDOS']); ?></strong></div>
+      <?php if ($alertaTxt !== ''): ?>
+        <div style="margin-bottom:10px;"><span class="badge bg-danger"><?php echo $enA ? 'Alert' : 'Alerta'; ?></span>
+          <div style="margin-top:4px;white-space:pre-wrap;word-break:break-word;"><?php echo h($alertaTxt); ?></div></div>
+      <?php endif; ?>
+      <?php if ($notesTxt !== ''): ?>
+        <div><span class="badge bg-secondary"><?php echo $enA ? 'Important notes' : 'Notas importantes'; ?></span>
+          <div style="margin-top:4px;white-space:pre-wrap;word-break:break-word;"><?php echo h($notesTxt); ?></div></div>
+      <?php endif; ?>
+    </div>
+    <div style="padding:12px 18px;text-align:right;border-top:1px solid #eee;">
+      <button type="button" id="alertaPacOk"
+              style="background:#dc3545;color:#fff;border:0;padding:9px 24px;border-radius:8px;font-weight:600;cursor:pointer;">
+        <?php echo $enA ? 'Got it' : 'Entendido'; ?></button>
     </div>
   </div>
 </div>
 <script>
 (function(){
-  function showAlertaPac(){
-    try {
-      var el = document.getElementById('modalAlertaPaciente');
-      if (el && window.bootstrap && bootstrap.Modal) {
-        bootstrap.Modal.getOrCreateInstance(el).show();
-      }
-    } catch(e){}
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showAlertaPac);
-  else showAlertaPac();
+  var ov = document.getElementById('alertaPacOverlay');
+  if (!ov) return;
+  // Sacarlo fuera de cualquier ancestro con 'transform' (del tema), que rompe
+  // el position:fixed y atrapa los clics.
+  if (ov.parentNode !== document.body) document.body.appendChild(ov);
+  function cerrar(){ ov.style.display = 'none'; }
+  function abrir(){ ov.style.display = 'flex'; }
+  var ok = document.getElementById('alertaPacOk');
+  var x  = document.getElementById('alertaPacX');
+  if (ok) ok.addEventListener('click', cerrar);
+  if (x)  x.addEventListener('click', cerrar);
+  ov.addEventListener('click', function(e){ if (e.target === ov) cerrar(); }); // clic afuera cierra
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') cerrar(); }); // Esc cierra
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', abrir);
+  else abrir();
 })();
 </script>
 <?php endif; ?>
