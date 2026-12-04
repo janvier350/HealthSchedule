@@ -1901,9 +1901,12 @@ function cargarInfoPacienteCita(idPaciente) {
             tmp.innerHTML = html;
             var style = tmp.querySelector('style');           // estilos (.info-label, .badge-atendida, etc.)
             var info  = tmp.querySelector('.border-bottom');   // bloque superior: datos + estadísticas
+            var alerta = tmp.querySelector('#hpAlertaBanner');  // banner de alerta del paciente (si tiene)
             var filas = tmp.querySelectorAll('table tbody tr'); // consultas del paciente
 
             var out = '';
+            // La alerta del paciente va PRIMERO y bien visible al abrir la cita.
+            if (alerta) { out += alerta.outerHTML; }
             if (info) {
                 // Edad del paciente destacada (para que se vea grande en la cita)
                 var _edad = info.getAttribute('data-edad');

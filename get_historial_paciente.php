@@ -325,10 +325,10 @@ function imcColor($imc) {
 ?>
 <!-- ── ALERTA (banner rojo, siempre visible si existe) ───────── -->
 <?php if ($alertaTxt !== ''): ?>
-<div class="mx-4 mt-3 p-2 rounded d-flex align-items-start gap-2"
+<div id="hpAlertaBanner" class="mx-4 mt-3 p-2 rounded d-flex align-items-start gap-2"
      style="background:#fdecea;border-left:4px solid #dc3545;">
     <i class="bi bi-exclamation-triangle-fill" style="color:#dc3545;"></i>
-    <div style="font-size:.85em;color:#842029;white-space:pre-wrap;"><?php echo htmlspecialchars($alertaTxt); ?></div>
+    <div style="font-size:.85em;color:#842029;white-space:pre-wrap;"><strong><?php echo (current_lang()==='en'?'Alert:':'Alerta:'); ?></strong> <?php echo htmlspecialchars($alertaTxt); ?></div>
 </div>
 <?php endif; ?>
 

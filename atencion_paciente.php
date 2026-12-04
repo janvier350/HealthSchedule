@@ -1,5 +1,6 @@
 <?php
 ob_start();
+require_once(__DIR__ . "/class/safe_boot.php"); // fatal -> "servidor ocupado" (no 500 crudo)
 require_once(__DIR__ . "/class/sesion.php");
 iniciar_sesion_persistente(); // cookie persistente 24 h: evita que la saque al cambiar de app (iPhone)
 
@@ -38,6 +39,20 @@ $colDocExiste = function ($col) use ($conexion, $dbName) {
 $tieneNpi     = $colDocExiste('NPI');
 $tieneLicense = $colDocExiste('LICENSE_ID');
 $tieneFirma   = $colDocExiste('FIRMA_IMG');
+
+// ¿Existen columnas opcionales en AG_PACIENTE? (dirección completa + alerta/notas).
+// Se consultan de forma defensiva por si alguna instalación no las tiene.
+$colPacExiste = function ($col) use ($conexion, $dbName) {
+    return (int)$conexion->query(
+        "SELECT COUNT(*) c FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA='$dbName' AND TABLE_NAME='AG_PACIENTE' AND COLUMN_NAME='$col'"
+    )->fetch_assoc()['c'] > 0;
+};
+$selPacExtra  = ($colPacExiste('CITY')   ? ", P.CITY   AS CITY"   : ", '' AS CITY")
+              . ($colPacExiste('STATE')  ? ", P.STATE  AS STATE"  : ", '' AS STATE")
+              . ($colPacExiste('ZIP')    ? ", P.ZIP    AS ZIP"    : ", '' AS ZIP")
+              . ($colPacExiste('ALERTA') ? ", P.ALERTA AS ALERTA" : ", '' AS ALERTA")
+              . ($colPacExiste('NOTES')  ? ", P.NOTES  AS NOTES"  : ", '' AS NOTES");
 $selDocCreds  = ($tieneNpi     ? ", D.NPI        AS DOC_NPI"        : ", '' AS DOC_NPI")
               . ($tieneLicense ? ", D.LICENSE_ID AS DOC_LICENSE_ID" : ", '' AS DOC_LICENSE_ID")
               . ($tieneFirma   ? ", D.FIRMA_IMG  AS DOC_FIRMA_IMG"  : ", '' AS DOC_FIRMA_IMG");
@@ -49,7 +64,7 @@ $idUserSesion = (int)($_SESSION['iduser'] ?? 0);
 
 $sql = "SELECT
             P.IDPACIENTE, P.NOMBRES, P.APELLIDOS, P.FECHANACIMIENTO, P.SEX,
-            P.EMAIL, P.TELEFONO, P.CEDULA, P.ADDRESS,
+            P.EMAIL, P.TELEFONO, P.CEDULA, P.ADDRESS $selPacExtra,
             A.FECHA_CITA, A.HORA_INICIO, A.IDDOCTOR, A.IDAGENCIA,
             D.NOMBRES  AS DOC_NOMBRES,
             D.APELLIDOS AS DOC_APELLIDOS
@@ -424,8 +439,19 @@ $prevMedidas = trim($prevPesoTxt . ($prevPesoTxt && $prevTallaTxt ? ' · ' : '')
                     <?php endif; ?>
                     <span class="me-3" title="<?php te('pf.phone'); ?>"><i class="bi bi-telephone me-1"></i><?php echo h($d['TELEFONO'] ?: '—'); ?></span>
                     <span class="me-3" title="<?php te('pf.email'); ?>"><i class="bi bi-envelope me-1"></i><?php echo h($d['EMAIL'] ?: '—'); ?></span>
-                    <?php if (!empty($d['ADDRESS'])): ?>
-                    <span class="me-3" title="<?php te('pf.address'); ?>"><i class="bi bi-geo-alt me-1"></i><?php echo h($d['ADDRESS']); ?></span>
+                    <?php
+                    // Dirección COMPLETA (calle · ciudad, estado ZIP) — la Dra. la
+                    // necesita a la vista para enviar productos a los pacientes.
+                    $locPac = trim((string)($d['CITY'] ?? ''));
+                    if (!empty($d['STATE'])) $locPac = trim($locPac . ($locPac !== '' ? ', ' : '') . $d['STATE']);
+                    if (!empty($d['ZIP']))   $locPac = trim($locPac . ' ' . $d['ZIP']);
+                    $dirPartes = [];
+                    if (!empty($d['ADDRESS'])) $dirPartes[] = $d['ADDRESS'];
+                    if ($locPac !== '')        $dirPartes[] = $locPac;
+                    $dirFull = implode(' · ', $dirPartes);
+                    ?>
+                    <?php if ($dirFull !== ''): ?>
+                    <span class="me-3" title="<?php te('pf.address'); ?>"><i class="bi bi-geo-alt me-1"></i><?php echo h($dirFull); ?></span>
                     <?php endif; ?>
                 </div>
             </div>
@@ -440,6 +466,69 @@ $prevMedidas = trim($prevPesoTxt . ($prevPesoTxt && $prevTallaTxt ? ' · ' : '')
         </div>
     </div>
 </div>
+
+<?php
+// ── Alerta / notas importantes del paciente ───────────────────────────────────
+// La Dra. escribe avisos en la ficha (campo Alert / Important notes) que antes
+// quedaban escondidos. Ahora saltan al abrir la atención: pop-up + franja roja fija.
+$alertaTxt = trim((string)($d['ALERTA'] ?? ''));
+$notesTxt  = trim((string)($d['NOTES']  ?? ''));
+$enA = (current_lang() === 'en');
+?>
+<?php if ($alertaTxt !== '' || $notesTxt !== ''): ?>
+<div class="alert d-flex align-items-start gap-2 mb-3" role="alert"
+     style="background:#fde8e8;border:1px solid #f5b5b5;color:#842029;border-radius:10px;">
+    <i class="bi bi-exclamation-triangle-fill" style="font-size:1.2rem;line-height:1.4;"></i>
+    <div>
+        <?php if ($alertaTxt !== ''): ?>
+            <div><strong><?php echo $enA ? 'Alert:' : 'Alerta:'; ?></strong> <?php echo nl2br(h($alertaTxt)); ?></div>
+        <?php endif; ?>
+        <?php if ($notesTxt !== ''): ?>
+            <div class="mt-1"><strong><?php echo $enA ? 'Important notes:' : 'Notas importantes:'; ?></strong> <?php echo nl2br(h($notesTxt)); ?></div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<!-- Pop-up que salta al abrir la atención -->
+<div class="modal fade" id="modalAlertaPaciente" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-top:5px solid #dc3545;">
+      <div class="modal-header" style="background:#fde8e8;">
+        <h5 class="modal-title" style="color:#842029;">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i><?php echo $enA ? 'Patient alert' : 'Alerta del paciente'; ?>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-2"><strong><?php echo h($d['NOMBRES'].' '.$d['APELLIDOS']); ?></strong></div>
+        <?php if ($alertaTxt !== ''): ?>
+          <div class="mb-2"><span class="badge bg-danger"><?php echo $enA ? 'Alert' : 'Alerta'; ?></span><div class="mt-1"><?php echo nl2br(h($alertaTxt)); ?></div></div>
+        <?php endif; ?>
+        <?php if ($notesTxt !== ''): ?>
+          <div class="mb-1"><span class="badge bg-secondary"><?php echo $enA ? 'Important notes' : 'Notas importantes'; ?></span><div class="mt-1"><?php echo nl2br(h($notesTxt)); ?></div></div>
+        <?php endif; ?>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" data-bs-dismiss="modal"><?php echo $enA ? 'Got it' : 'Entendido'; ?></button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  function showAlertaPac(){
+    try {
+      var el = document.getElementById('modalAlertaPaciente');
+      if (el && window.bootstrap && bootstrap.Modal) {
+        bootstrap.Modal.getOrCreateInstance(el).show();
+      }
+    } catch(e){}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showAlertaPac);
+  else showAlertaPac();
+})();
+</script>
+<?php endif; ?>
 
 <div class="main-card mb-3 card">
     <div class="card-body">
