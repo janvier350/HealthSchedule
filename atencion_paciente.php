@@ -53,6 +53,9 @@ $selPacExtra  = ($colPacExiste('CITY')   ? ", P.CITY   AS CITY"   : ", '' AS CIT
               . ($colPacExiste('ZIP')    ? ", P.ZIP    AS ZIP"    : ", '' AS ZIP")
               . ($colPacExiste('ALERTA') ? ", P.ALERTA AS ALERTA" : ", '' AS ALERTA")
               . ($colPacExiste('NOTES')  ? ", P.NOTES  AS NOTES"  : ", '' AS NOTES");
+// Modalidad de la cita (Telehealth / In person), defensivo por si no existe.
+$selCitaMod = ((int)$conexion->query("SELECT COUNT(*) c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$dbName' AND TABLE_NAME='AG_CITA' AND COLUMN_NAME='MODALIDAD'")->fetch_assoc()['c'] > 0)
+    ? ", A.MODALIDAD AS MODALIDAD" : ", '' AS MODALIDAD";
 $selDocCreds  = ($tieneNpi     ? ", D.NPI        AS DOC_NPI"        : ", '' AS DOC_NPI")
               . ($tieneLicense ? ", D.LICENSE_ID AS DOC_LICENSE_ID" : ", '' AS DOC_LICENSE_ID")
               . ($tieneFirma   ? ", D.FIRMA_IMG  AS DOC_FIRMA_IMG"  : ", '' AS DOC_FIRMA_IMG");
@@ -65,7 +68,7 @@ $idUserSesion = (int)($_SESSION['iduser'] ?? 0);
 $sql = "SELECT
             P.IDPACIENTE, P.NOMBRES, P.APELLIDOS, P.FECHANACIMIENTO, P.SEX,
             P.EMAIL, P.TELEFONO, P.CEDULA, P.ADDRESS $selPacExtra,
-            A.FECHA_CITA, A.HORA_INICIO, A.IDDOCTOR, A.IDAGENCIA,
+            A.FECHA_CITA, A.HORA_INICIO, A.IDDOCTOR, A.IDAGENCIA $selCitaMod,
             D.NOMBRES  AS DOC_NOMBRES,
             D.APELLIDOS AS DOC_APELLIDOS
             $selDocCreds
@@ -429,6 +432,12 @@ $prevMedidas = trim($prevPesoTxt . ($prevPesoTxt && $prevTallaTxt ? ' · ' : '')
                 <div class="page-title-subheading">
                     <i class="bi bi-person-lines-fill me-1"></i>
                     <?php te('att.title'); ?> &nbsp;·&nbsp; <?php te('att.appt'); ?> #<?php echo $idCita; ?>
+                    &nbsp;·&nbsp;
+                    <?php if (($d['MODALIDAD'] ?? '') === 'in_person'): ?>
+                        <span class="badge bg-info text-dark"><i class="bi bi-hospital me-1"></i><?php te('cal.inPerson'); ?></span>
+                    <?php else: ?>
+                        <span class="badge bg-light text-secondary border"><?php te('cal.telehealth'); ?></span>
+                    <?php endif; ?>
                 </div>
                 <div class="page-title-subheading att-pac-info mt-1" style="opacity:1;">
                     <span class="me-3" title="<?php te('pf.id'); ?>"><i class="bi bi-card-text me-1"></i><?php echo h($d['CEDULA'] ?: '—'); ?></span>

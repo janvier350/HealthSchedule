@@ -105,9 +105,11 @@ if ($fn && $fn !== '0000-00-00' && $fn !== '') {
 }
 
 // Todas las citas del paciente
+$tieneModCita = (int)$conexion->query("SELECT COUNT(*) c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$dbName' AND TABLE_NAME='AG_CITA' AND COLUMN_NAME='MODALIDAD'")->fetch_assoc()['c'] > 0;
+$selModCita = $tieneModCita ? "C.MODALIDAD AS MODALIDAD" : "'' AS MODALIDAD";
 $stmtC = $conexion->prepare(
     "SELECT C.IDCITA, C.FECHA_CITA, C.HORA_INICIO, C.HORA_FIN,
-            C.ESTADO_CITA,
+            C.ESTADO_CITA, $selModCita,
             TC.NOMBRES AS TIPO_CONSULTA,
             CONCAT(D.NOMBRES,' ',D.APELLIDOS) AS DOCTOR,
             H.IDHISTORIAL, H.PESO, H.TALLA, H.IMC, H.FECHA_REGISTRO
@@ -431,7 +433,7 @@ function imcColor($imc) {
                     <small class="text-muted">– <?php echo substr($c['HORA_FIN'],0,5); ?></small>
                 <?php endif; ?>
             </td>
-            <td><small><?php echo htmlspecialchars($c['TIPO_CONSULTA'] ?? '—'); ?></small></td>
+            <td><small><?php echo htmlspecialchars($c['TIPO_CONSULTA'] ?? '—'); ?></small><?php if (($c['MODALIDAD'] ?? '') === 'in_person'): ?> <span class="badge bg-info text-dark"><i class="bi bi-hospital"></i> <?php echo htmlspecialchars(t('cal.inPerson')); ?></span><?php endif; ?></td>
             <td><small><?php echo htmlspecialchars(trim($c['DOCTOR']) ?: '—'); ?></small></td>
             <td class="text-center">
                 <span class="badge <?php echo $bc; ?>"
