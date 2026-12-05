@@ -2438,7 +2438,9 @@ function renderVistaPorDoctor() {
         div.style.background  = ev.backgroundColor;
         div.style.color       = ev.textColor || '#ffffff';
         div.style.borderLeft  = '5px solid ' + (ev.borderColor || '#333');
-        div.innerHTML = `<b>${inicio.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</b>${cvEscapeHtml(ev.title)}`;
+        div.innerHTML = `<b>${inicio.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</b>${cvEscapeHtml(ev.title)}` +
+            ((ev.extendedProps && ev.extendedProps.modalidad === 'in_person')
+                ? ` <span title="<?php echo htmlspecialchars(t('cal.inPerson'), ENT_QUOTES); ?>">🏥</span>` : '');
         div.addEventListener('click', function () {
             abrirModalCita(ev.id, ev.title, inicio, ev.extendedProps);
         });
@@ -2490,6 +2492,8 @@ function renderVistaPorDoctorLista(doctores, weekEnd) {
                     `<div class="hora">${fmt(inicio)} - ${fmt(fin)}</div>` +
                     `<div class="pac">${cvEscapeHtml(ev.title)}</div>` +
                     `<div class="sub">${cvEscapeHtml(ev.extendedProps.consulta || '')} — Dr. ${cvEscapeHtml(ev.extendedProps.medico || '')}</div>` +
+                    ((ev.extendedProps && ev.extendedProps.modalidad === 'in_person')
+                        ? `<div class="sub" style="font-weight:700;">🏥 <?php echo htmlspecialchars(t('cal.inPerson'), ENT_QUOTES); ?></div>` : '') +
                 `</div>`;
             card.addEventListener('click', function () {
                 abrirModalCita(ev.id, ev.title, inicio, ev.extendedProps);
