@@ -40,13 +40,21 @@ $tieneSerieCita = (int)$conexion->query(
 )->fetch_assoc()['c'] > 0;
 $selIdSerie = $tieneSerieCita ? ', A.IDSERIE' : ", NULL AS IDSERIE";
 
+// ¿Existe la columna MODALIDAD (Telehealth / In person)? — self-healing.
+$tieneModalidad = (int)$conexion->query(
+    "SELECT COUNT(*) c FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA='$dbNameCita' AND TABLE_NAME='AG_CITA' AND COLUMN_NAME='MODALIDAD'"
+)->fetch_assoc()['c'] > 0;
+if (!$tieneModalidad) { @$conexion->query("ALTER TABLE AG_CITA ADD COLUMN MODALIDAD VARCHAR(20) NULL"); }
+$selModalidad = ", A.MODALIDAD";
+
 $query = "SELECT
             A.IDCITA,
             A.IDPACIENTE,
             A.IDTIPOCONSULTA,
             A.IDDOCTOR,
             A.IDAGENCIA
-            $selIdSerie,
+            $selIdSerie $selModalidad,
             CONCAT(B.NOMBRES, ' ', B.APELLIDOS) AS PACIENTE,
             B.TELEFONO,
             C.NOMBRES AS TIPO_CONSULTA,
@@ -168,6 +176,7 @@ while ($row = $resultado->fetch_assoc()) {
             'iddoctor'       => $row['IDDOCTOR'],
             'idagencia'      => $row['IDAGENCIA'],
             'idserie'        => $row['IDSERIE'] ?? null,
+            'modalidad'      => $row['MODALIDAD'] ?? null,
         )
     );
 }
@@ -699,6 +708,15 @@ if ((int)($conexion->query("SHOW TABLES LIKE 'ausencias_doctor'")->num_rows ?? 0
                         </div>
                     </div>
 
+                    <!-- ── Modalidad (Telehealth / In person) ───────────────────── -->
+                    <div class="mb-3">
+                        <label class="form-label"><i class="bi bi-hospital me-1"></i><?php te('cal.visitType'); ?></label>
+                        <select class="form-select" name="modalidad">
+                            <option value="telehealth" selected><?php te('cal.telehealth'); ?></option>
+                            <option value="in_person"><?php te('cal.inPerson'); ?></option>
+                        </select>
+                    </div>
+
                     <!-- ── Recurrencia (opcional) ─────────────────────────────── -->
                     <div class="mb-2">
                         <label class="form-label mb-1"><i class="bi bi-arrow-repeat me-1"></i><?php te('cal.recur.title'); ?></label>
@@ -903,6 +921,13 @@ if ((int)($conexion->query("SHOW TABLES LIKE 'ausencias_doctor'")->num_rows ?? 0
                                     <?php foreach ($agenciasActivas as $a): ?>
                                     <option value="<?php echo $a['id']; ?>"><?php echo htmlspecialchars($a['nombre']); ?></option>
                                     <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold"><i class="bi bi-hospital me-1"></i><?php te('cal.visitType'); ?></label>
+                                <select id="editModalidad" class="form-select">
+                                    <option value="telehealth"><?php te('cal.telehealth'); ?></option>
+                                    <option value="in_person"><?php te('cal.inPerson'); ?></option>
                                 </select>
                             </div>
                         </div>
@@ -1414,6 +1439,7 @@ function toggleEditar() {
         document.getElementById('editTipoConsulta').value = citaActual.idtipoconsulta || '';
         document.getElementById('editDoctor').value       = citaActual.iddoctor || '';
         document.getElementById('editAgencia').value      = citaActual.idagencia || '0';
+        document.getElementById('editModalidad').value    = (citaActual.modalidad === 'in_person') ? 'in_person' : 'telehealth';
     }
 }
 
@@ -1428,6 +1454,7 @@ async function guardarEdicion() {
     const tipo    = document.getElementById('editTipoConsulta').value;
     const doctor  = document.getElementById('editDoctor').value;
     const agencia = document.getElementById('editAgencia').value;
+    const modalidad = document.getElementById('editModalidad').value;
 
     if (!fecha || !hora || !tipo || !doctor) {
         alert(TC.completeFields);
@@ -1449,10 +1476,10 @@ async function guardarEdicion() {
         if (!alcance) return;
     }
 
-    _postEdicionCita(id, fecha, hora, tipo, doctor, agencia, alcance, false);
+    _postEdicionCita(id, fecha, hora, tipo, doctor, agencia, modalidad, alcance, false);
 }
 
-function _postEdicionCita(id, fecha, hora, tipo, doctor, agencia, alcance, dobleReserva) {
+function _postEdicionCita(id, fecha, hora, tipo, doctor, agencia, modalidad, alcance, dobleReserva) {
     $.post('editar_cita.php', {
         idCita: id,
         fecha: fecha,
@@ -1460,6 +1487,7 @@ function _postEdicionCita(id, fecha, hora, tipo, doctor, agencia, alcance, doble
         idTipoConsulta: tipo,
         idDoctor: doctor,
         idAgencia: agencia,
+        modalidad: modalidad,
         alcance: alcance,
         dobleReserva: dobleReserva ? 1 : 0
     }, function(res) {
@@ -1476,7 +1504,7 @@ function _postEdicionCita(id, fecha, hora, tipo, doctor, agencia, alcance, doble
         } else if (res === 'HORARIO_OCUPADO') {
             // Ofrecer doble reserva (las asistentes resuelven los choques).
             if (confirm(TC.slotTakenAsk)) {
-                _postEdicionCita(id, fecha, hora, tipo, doctor, agencia, alcance, true);
+                _postEdicionCita(id, fecha, hora, tipo, doctor, agencia, modalidad, alcance, true);
             }
         } else if (res === 'HORA_FUERA_RANGO') {
             alert(TC.timeRange);
@@ -1758,6 +1786,9 @@ function abrirModalCita(id, title, startDate, p) {
         </div>
         <hr>
         <p><strong>${TC.lblType}</strong> ${p.consulta}</p>
+        <p><strong><?php te('cal.visitType'); ?>:</strong> ${(p.modalidad === 'in_person')
+            ? '<span class="badge bg-info text-dark"><i class="bi bi-hospital me-1"></i><?php te('cal.inPerson'); ?></span>'
+            : '<span class="badge bg-light text-secondary border"><?php te('cal.telehealth'); ?></span>'}</p>
         ${p.comentario ? `<p><strong>${TC.lblComment}</strong> ${p.comentario}</p>` : ''}
     `;
 
@@ -1774,7 +1805,8 @@ function abrirModalCita(id, title, startDate, p) {
         iddoctor: p.iddoctor,
         idagencia: p.idagencia,
         idpaciente: p.idpaciente,
-        idserie: p.idserie || null
+        idserie: p.idserie || null,
+        modalidad: (p.modalidad === 'in_person') ? 'in_person' : 'telehealth'
     };
 
     const btnAtender     = document.getElementById('btnAtender');
@@ -2125,7 +2157,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 '<div class="fc-event-time-custom">' + rango + '</div>' +
                 '<div class="fc-event-title-custom">' + esc(arg.event.title) + '</div>' +
                 '<div class="fc-event-sub-custom">Dr. ' + esc(p.medico || '') + '</div>' +
-                '<div class="fc-event-sub-custom">L: ' + esc(p.agencia || TC.unassigned) + '</div>';
+                '<div class="fc-event-sub-custom">L: ' + esc(p.agencia || TC.unassigned) + '</div>' +
+                ((p.modalidad === 'in_person')
+                    ? '<div class="fc-event-sub-custom" style="font-weight:700;color:#0b5ed7;">🏥 <?php echo htmlspecialchars(t('cal.inPerson'), ENT_QUOTES); ?></div>'
+                    : '');
             return { domNodes: [div] };
         },
 

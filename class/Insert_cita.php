@@ -37,6 +37,10 @@ $dobleReserva  = !empty($_POST['dobleReserva']);
 // el paciente debe tener un seguro cargado (se valida más abajo).
 $formaPago = strtolower(trim($_POST['formaPago'] ?? ''));
 
+// Modalidad de la cita: 'telehealth' (por defecto) o 'in_person' (presencial).
+$modalidad = strtolower(trim($_POST['modalidad'] ?? 'telehealth'));
+if ($modalidad !== 'in_person') $modalidad = 'telehealth';
+
 if (!$fechafactura || !$IdPaciente || !$timeIni || !$Idconsulta || !$IdDoctor) {
     echo "<script>alert('Datos incompletos. Por favor complete todos los campos.'); history.back();</script>";
     exit;
@@ -91,6 +95,10 @@ if ($faltantes) {
 // Columna FORMA_PAGO en AG_CITA, self-healing (se crea sola si no existe).
 if ((int)$conexion->query("SELECT COUNT(*) c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$dbEscC' AND TABLE_NAME='AG_CITA' AND COLUMN_NAME='FORMA_PAGO'")->fetch_assoc()['c'] === 0) {
     @$conexion->query("ALTER TABLE AG_CITA ADD COLUMN FORMA_PAGO VARCHAR(10) NULL");
+}
+// Columna MODALIDAD (Telehealth / In person), self-healing.
+if ((int)$conexion->query("SELECT COUNT(*) c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$dbEscC' AND TABLE_NAME='AG_CITA' AND COLUMN_NAME='MODALIDAD'")->fetch_assoc()['c'] === 0) {
+    @$conexion->query("ALTER TABLE AG_CITA ADD COLUMN MODALIDAD VARCHAR(20) NULL");
 }
 if ($formaPago !== 'cash' && $formaPago !== 'seguro') {
     $msg = $en ? 'Please choose the payment type (Cash or Insurance) before scheduling the appointment.'
@@ -173,8 +181,8 @@ $stmt_valida = $conexion->prepare(
 );
 $stmt_insert = $conexion->prepare(
     "INSERT INTO AG_CITA (IDPACIENTE, IDTIPOCONSULTA, IDDOCTOR, IDUSUARIO,
-                          FECHA_CITA, HORA_INICIO, HORA_FIN, IDAGENCIA, ESTADO_CITA, ESTADO, COMENTARIO, FORMA_PAGO)
-     VALUES (?, ?, ?, ?, ?, ?, ?, NULLIF(?, 0), 'Pendiente', 'A', '', ?)"
+                          FECHA_CITA, HORA_INICIO, HORA_FIN, IDAGENCIA, ESTADO_CITA, ESTADO, COMENTARIO, FORMA_PAGO, MODALIDAD)
+     VALUES (?, ?, ?, ?, ?, ?, ?, NULLIF(?, 0), 'Pendiente', 'A', '', ?, ?)"
 );
 
 $primeraIdCita     = 0;
@@ -199,9 +207,9 @@ foreach ($fechasSerie as $f) {
         }
     }
 
-    $stmt_insert->bind_param("iiiisssis",
+    $stmt_insert->bind_param("iiiisssiss",
         $IdPaciente, $Idconsulta, $IdDoctor, $idUsuario,
-        $f, $timeIni, $timeFin, $IdAgencia, $formaPago
+        $f, $timeIni, $timeFin, $IdAgencia, $formaPago, $modalidad
     );
     if (!$stmt_insert->execute()) {
         $fallosInsert++;
@@ -264,8 +272,9 @@ if ($dbName) {
 }
 
 $pagoTxt = ($formaPago === 'seguro') ? 'Insurance' : 'Cash';
+$modTxt  = ($modalidad === 'in_person') ? 'In person' : 'Telehealth';
 auditar($conexion, 'Agenda', 'crear', 'AG_CITA', $primeraIdCita,
-    'Creó '.$creadas.' cita(s)'.($tieneSerie ? ' (serie)' : '').' desde '.$primeraFechaOK.' '.$timeIni.' · '.$pagoTxt);
+    'Creó '.$creadas.' cita(s)'.($tieneSerie ? ' (serie)' : '').' desde '.$primeraFechaOK.' '.$timeIni.' · '.$pagoTxt.' · '.$modTxt);
 
 // El correo se enviará solo por la PRIMERA cita creada.
 $fechafactura = $primeraFechaOK;

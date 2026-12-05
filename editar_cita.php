@@ -27,6 +27,8 @@ $idAgencia      = isset($_POST['idAgencia'])      ? (int)$_POST['idAgencia']    
 $alcance        = isset($_POST['alcance'])        ? trim($_POST['alcance'])        : 'solo';
 if ($alcance !== 'todas') $alcance = 'solo';
 $dobleReserva   = !empty($_POST['dobleReserva']) && $_POST['dobleReserva'] != '0';
+$modalidad      = strtolower(trim($_POST['modalidad'] ?? 'telehealth'));
+if ($modalidad !== 'in_person') $modalidad = 'telehealth';
 
 if (!$idCita || !$fecha || !$hora || !$idTipoConsulta || !$idDoctor) {
     echo 'DATOS_INCOMPLETOS';
@@ -79,10 +81,15 @@ $tieneSerie = (int)$conexion->query(
      WHERE TABLE_SCHEMA='$dbName' AND TABLE_NAME='AG_CITA' AND COLUMN_NAME='IDSERIE'"
 )->fetch_assoc()['c'] > 0;
 
+// Columna MODALIDAD (Telehealth / In person), self-healing.
+if ((int)$conexion->query("SELECT COUNT(*) c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$dbName' AND TABLE_NAME='AG_CITA' AND COLUMN_NAME='MODALIDAD'")->fetch_assoc()['c'] === 0) {
+    @$conexion->query("ALTER TABLE AG_CITA ADD COLUMN MODALIDAD VARCHAR(20) NULL");
+}
+
 // Leer la fecha/hora/serie actuales ANTES de actualizar
 $colSerie = $tieneSerie ? ', IDSERIE' : '';
 $stmt_old = $conexion->prepare(
-    "SELECT FECHA_CITA, HORA_INICIO, IDTIPOCONSULTA, IDDOCTOR, IDAGENCIA $colSerie FROM AG_CITA WHERE IDCITA = ? AND ESTADO = 'A'"
+    "SELECT FECHA_CITA, HORA_INICIO, IDTIPOCONSULTA, IDDOCTOR, IDAGENCIA, MODALIDAD $colSerie FROM AG_CITA WHERE IDCITA = ? AND ESTADO = 'A'"
 );
 $stmt_old->bind_param("i", $idCita);
 $stmt_old->execute();
@@ -125,13 +132,14 @@ if ($alcance === 'todas' && $idSerie > 0) {
              HORA_FIN       = ?,
              IDTIPOCONSULTA = ?,
              IDDOCTOR       = ?,
-             IDAGENCIA      = NULLIF(?, 0)
+             IDAGENCIA      = NULLIF(?, 0),
+             MODALIDAD      = ?
          WHERE (IDSERIE = ? OR IDCITA = ?)
            AND ESTADO = 'A'
            AND FECHA_CITA >= ?"
     );
-    $stmt->bind_param("isssiiiiis",
-        $idCita, $fecha, $hora, $horaFin, $idTipoConsulta, $idDoctor, $idAgencia,
+    $stmt->bind_param("isssiiisiis",
+        $idCita, $fecha, $hora, $horaFin, $idTipoConsulta, $idDoctor, $idAgencia, $modalidad,
         $idSerie, $idCita, $fechaAnterior);
 } else {
     // Editar solo esta cita
@@ -142,10 +150,11 @@ if ($alcance === 'todas' && $idSerie > 0) {
              HORA_FIN       = ?,
              IDTIPOCONSULTA = ?,
              IDDOCTOR       = ?,
-             IDAGENCIA      = NULLIF(?, 0)
+             IDAGENCIA      = NULLIF(?, 0),
+             MODALIDAD      = ?
          WHERE IDCITA = ? AND ESTADO = 'A'"
     );
-    $stmt->bind_param("sssiiii", $fecha, $hora, $horaFin, $idTipoConsulta, $idDoctor, $idAgencia, $idCita);
+    $stmt->bind_param("sssiiisi", $fecha, $hora, $horaFin, $idTipoConsulta, $idDoctor, $idAgencia, $modalidad, $idCita);
 }
 
 if (!$stmt->execute()) {
@@ -171,6 +180,11 @@ if ($docAnterior !== $idDoctor) {
 if ($ageAnterior !== $idAgencia) {
     $cambios[] = 'Lugar: "'.$nombreDe("SELECT DESCRIPCION FROM ADM_AGENCIA WHERE IDAGENCIA=? LIMIT 1", $ageAnterior).
                  '" → "'.$nombreDe("SELECT DESCRIPCION FROM ADM_AGENCIA WHERE IDAGENCIA=? LIMIT 1", $idAgencia).'"';
+}
+$modAntTxt = ((($citaVieja['MODALIDAD'] ?? '') === 'in_person') ? 'In person' : 'Telehealth');
+$modNewTxt = (($modalidad === 'in_person') ? 'In person' : 'Telehealth');
+if ($modAntTxt !== $modNewTxt) {
+    $cambios[] = 'Modalidad: "'.$modAntTxt.'" → "'.$modNewTxt.'"';
 }
 $detalleCita = ($alcance === 'todas' ? 'Editó la serie de citas' : 'Editó la cita');
 $detalleCita .= $cambios ? ' — '.implode('; ', $cambios) : ' (sin cambios de datos)';
