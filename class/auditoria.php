@@ -56,6 +56,31 @@ if (!function_exists('auditar_navegador')) {
     }
 }
 
+if (!function_exists('enmascarar_sensibles')) {
+    /**
+     * Enmascara datos sensibles (tarjetas y CVV) en un texto, para no guardarlos
+     * ni mostrarlos en claro en la bitácora.
+     *   - Tarjetas: secuencias de 13–19 dígitos (con posibles espacios o guiones)
+     *     → deja visibles solo los últimos 4 dígitos.
+     *   - CVV/CVC: cuando aparece la palabra clave seguida de 3–4 dígitos.
+     * Nota: los teléfonos (≤12 dígitos) y fechas no se ven afectados.
+     */
+    function enmascarar_sensibles($texto) {
+        if ($texto === null || $texto === '') return $texto;
+        $t = (string)$texto;
+        // Números tipo tarjeta (13–19 dígitos, con espacios o guiones opcionales).
+        $t = preg_replace_callback('/\d(?:[ \-]?\d){12,18}/', function ($m) {
+            $digs = preg_replace('/\D/', '', $m[0]);
+            $n = strlen($digs);
+            if ($n < 13 || $n > 19) return $m[0];   // no parece tarjeta
+            return '•••• •••• •••• ' . substr($digs, -4);
+        }, $t);
+        // CVV / CVC / código de seguridad seguido de 3–4 dígitos.
+        $t = preg_replace('/\b(cvv2?|cvc|cid|c[oó]digo de seguridad|security code)\b\s*[:#]?\s*\d{3,4}\b/iu', '$1: •••', $t);
+        return $t;
+    }
+}
+
 if (!function_exists('auditar')) {
     function auditar($conexion, $modulo, $accion, $entidad = '', $entidad_id = null, $detalle = '') {
         if (!$conexion) return;
@@ -102,7 +127,9 @@ if (!function_exists('auditar')) {
         $ua  = isset($_SERVER['HTTP_USER_AGENT']) ? substr((string)$_SERVER['HTTP_USER_AGENT'], 0, 255) : '';
         $dev = auditar_dispositivo($ua);
         $eid = ($entidad_id === null || $entidad_id === '') ? null : (string)$entidad_id;
-        $det = function_exists('mb_substr') ? mb_substr((string)$detalle, 0, 500) : substr((string)$detalle, 0, 500);
+        // Enmascarar datos sensibles (tarjeta/CVV) ANTES de guardar.
+        $detSeg = enmascarar_sensibles((string)$detalle);
+        $det = function_exists('mb_substr') ? mb_substr($detSeg, 0, 500) : substr($detSeg, 0, 500);
 
         $stmt = @$conexion->prepare(
             "INSERT INTO auditoria (id_usuario, usuario, nombre, rol, modulo, accion, entidad, entidad_id, detalle, ip, dispositivo, user_agent)

@@ -117,7 +117,7 @@ foreach ($rows as $r) {
         $r['modulo'],
         _pacFila($r, $pacNombre, $citaPac),
         $r['accion'],
-        $r['detalle'] ?: '',
+        enmascarar_sensibles($r['detalle']) ?: '',
         $r['dispositivo'] ?? '',
         auditar_so($r['user_agent'] ?? ''),
         auditar_navegador($r['user_agent'] ?? ''),
