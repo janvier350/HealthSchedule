@@ -307,7 +307,7 @@ function accionBadge($a, $en) {
                                 <td class="small"><?php echo htmlspecialchars($r['modulo']); ?></td>
                                 <td class="small"><?php echo $pac !== '' ? htmlspecialchars($pac) : '<span class="text-muted">—</span>'; ?></td>
                                 <td><?php echo accionBadge($r['accion'], $en); ?></td>
-                                <td class="small"><?php echo htmlspecialchars($r['detalle'] ?: '—'); ?><?php echo $r['entidad_id']?' <span class="text-muted">(#'.htmlspecialchars($r['entidad_id']).')</span>':''; ?></td>
+                                <td class="small"><?php echo htmlspecialchars(enmascarar_sensibles($r['detalle']) ?: '—'); ?><?php echo $r['entidad_id']?' <span class="text-muted">(#'.htmlspecialchars($r['entidad_id']).')</span>':''; ?></td>
                                 <td class="small text-nowrap">
                                     <?php if (!empty($r['dispositivo'])): ?>
                                         <?php if ($dispIcon): ?><i class="bi <?php echo $dispIcon; ?>"></i> <?php endif; ?><?php echo htmlspecialchars($r['dispositivo']); ?>
