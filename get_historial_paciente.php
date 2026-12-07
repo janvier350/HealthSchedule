@@ -334,27 +334,36 @@ function imcColor($imc) {
 </div>
 <?php endif; ?>
 
-<!-- ── NOTAS DEL PACIENTE (importantes / facturación) ────────── -->
-<?php if ($notasTxt !== '' || $factNotasTxt !== ''): ?>
+<!-- ── NOTAS DEL PACIENTE (importantes / facturación) — SIEMPRE visibles ─
+     Se muestran aunque estén vacías, con un texto guía, para que se vea que
+     el paciente puede tener notas y dónde colocarlas (en "Editar paciente"). -->
+<?php
+    $_en = (current_lang() === 'en');
+    $_vacioNota = $_en ? 'No notes yet — add them in “Edit patient”.'
+                       : 'Sin notas aún — agréguelas en “Editar paciente”.';
+?>
 <div class="mx-4 mt-2 mb-1 row g-2">
-    <?php if ($notasTxt !== ''): ?>
     <div class="col-md-6">
         <div class="border rounded p-2" style="background:#fff;">
             <div class="info-label mb-1"><i class="bi bi-journal-text"></i> <?php te('hp.important'); ?></div>
+            <?php if ($notasTxt !== ''): ?>
             <div style="font-size:.83em;white-space:pre-wrap;word-break:break-word;"><?php echo htmlspecialchars($notasTxt); ?></div>
+            <?php else: ?>
+            <div class="text-muted fst-italic" style="font-size:.8em;"><?php echo htmlspecialchars($_vacioNota); ?></div>
+            <?php endif; ?>
         </div>
     </div>
-    <?php endif; ?>
-    <?php if ($factNotasTxt !== ''): ?>
     <div class="col-md-6">
         <div class="border rounded p-2" style="background:#fff;">
             <div class="info-label mb-1"><i class="bi bi-receipt"></i> <?php te('hp.billing'); ?></div>
+            <?php if ($factNotasTxt !== ''): ?>
             <div style="font-size:.83em;white-space:pre-wrap;word-break:break-word;"><?php echo htmlspecialchars($factNotasTxt); ?></div>
+            <?php else: ?>
+            <div class="text-muted fst-italic" style="font-size:.8em;">—</div>
+            <?php endif; ?>
         </div>
     </div>
-    <?php endif; ?>
 </div>
-<?php endif; ?>
 
 <!-- ── PLANES DE PESO GUARDADOS ──────────────────────────────── -->
 <?php if (!empty($planesPeso)): ?>
