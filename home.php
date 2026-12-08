@@ -513,5 +513,6 @@ new Chart(ctx, {
     }
 });
 </script>
+<?php include __DIR__ . '/navidad.php'; // decorado navideño (solo diciembre) ?>
 </body>
 </html>

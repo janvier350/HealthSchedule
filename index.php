@@ -291,6 +291,7 @@ $lang = current_lang();
 
 </div>
 
+<?php include __DIR__ . '/navidad.php'; // decorado navideño (solo diciembre) ?>
 </body>
 </html>
 <?php ob_end_flush(); ?>
