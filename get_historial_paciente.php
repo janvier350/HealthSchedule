@@ -107,9 +107,11 @@ if ($fn && $fn !== '0000-00-00' && $fn !== '') {
 // Todas las citas del paciente
 $tieneModCita = (int)$conexion->query("SELECT COUNT(*) c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$dbName' AND TABLE_NAME='AG_CITA' AND COLUMN_NAME='MODALIDAD'")->fetch_assoc()['c'] > 0;
 $selModCita = $tieneModCita ? "C.MODALIDAD AS MODALIDAD" : "'' AS MODALIDAD";
+$tienePagoCita = (int)$conexion->query("SELECT COUNT(*) c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$dbName' AND TABLE_NAME='AG_CITA' AND COLUMN_NAME='FORMA_PAGO'")->fetch_assoc()['c'] > 0;
+$selPagoCita = $tienePagoCita ? "C.FORMA_PAGO AS FORMA_PAGO" : "'' AS FORMA_PAGO";
 $stmtC = $conexion->prepare(
     "SELECT C.IDCITA, C.FECHA_CITA, C.HORA_INICIO, C.HORA_FIN,
-            C.ESTADO_CITA, $selModCita,
+            C.ESTADO_CITA, $selModCita, $selPagoCita,
             TC.NOMBRES AS TIPO_CONSULTA,
             CONCAT(D.NOMBRES,' ',D.APELLIDOS) AS DOCTOR,
             H.IDHISTORIAL, H.PESO, H.TALLA, H.IMC, H.FECHA_REGISTRO
@@ -442,7 +444,7 @@ function imcColor($imc) {
                     <small class="text-muted">– <?php echo substr($c['HORA_FIN'],0,5); ?></small>
                 <?php endif; ?>
             </td>
-            <td><small><?php echo htmlspecialchars($c['TIPO_CONSULTA'] ?? '—'); ?></small><?php if (($c['MODALIDAD'] ?? '') === 'in_person'): ?> <span class="badge bg-info text-dark"><i class="bi bi-hospital"></i> <?php echo htmlspecialchars(t('cal.inPerson')); ?></span><?php endif; ?></td>
+            <td><small><?php echo htmlspecialchars($c['TIPO_CONSULTA'] ?? '—'); ?></small><?php if (($c['MODALIDAD'] ?? '') === 'in_person'): ?> <span class="badge bg-info text-dark"><i class="bi bi-hospital"></i> <?php echo htmlspecialchars(t('cal.inPerson')); ?></span><?php endif; ?><?php if (($c['FORMA_PAGO'] ?? '') === 'seguro'): ?> <span class="badge bg-primary"><?php echo htmlspecialchars(t('cal.paymentInsurance')); ?></span><?php elseif (($c['FORMA_PAGO'] ?? '') === 'cash'): ?> <span class="badge bg-success"><?php echo htmlspecialchars(t('cal.paymentCash')); ?></span><?php endif; ?></td>
             <td><small><?php echo htmlspecialchars(trim($c['DOCTOR']) ?: '—'); ?></small></td>
             <td class="text-center">
                 <span class="badge <?php echo $bc; ?>"
