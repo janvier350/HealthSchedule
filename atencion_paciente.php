@@ -56,6 +56,9 @@ $selPacExtra  = ($colPacExiste('CITY')   ? ", P.CITY   AS CITY"   : ", '' AS CIT
 // Modalidad de la cita (Telehealth / In person), defensivo por si no existe.
 $selCitaMod = ((int)$conexion->query("SELECT COUNT(*) c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$dbName' AND TABLE_NAME='AG_CITA' AND COLUMN_NAME='MODALIDAD'")->fetch_assoc()['c'] > 0)
     ? ", A.MODALIDAD AS MODALIDAD" : ", '' AS MODALIDAD";
+// Forma de pago elegida al crear la cita (Cash / Insurance), defensivo.
+$selCitaPago = ((int)$conexion->query("SELECT COUNT(*) c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$dbName' AND TABLE_NAME='AG_CITA' AND COLUMN_NAME='FORMA_PAGO'")->fetch_assoc()['c'] > 0)
+    ? ", A.FORMA_PAGO AS FORMA_PAGO" : ", '' AS FORMA_PAGO";
 $selDocCreds  = ($tieneNpi     ? ", D.NPI        AS DOC_NPI"        : ", '' AS DOC_NPI")
               . ($tieneLicense ? ", D.LICENSE_ID AS DOC_LICENSE_ID" : ", '' AS DOC_LICENSE_ID")
               . ($tieneFirma   ? ", D.FIRMA_IMG  AS DOC_FIRMA_IMG"  : ", '' AS DOC_FIRMA_IMG");
@@ -68,7 +71,7 @@ $idUserSesion = (int)($_SESSION['iduser'] ?? 0);
 $sql = "SELECT
             P.IDPACIENTE, P.NOMBRES, P.APELLIDOS, P.FECHANACIMIENTO, P.SEX,
             P.EMAIL, P.TELEFONO, P.CEDULA, P.ADDRESS $selPacExtra,
-            A.FECHA_CITA, A.HORA_INICIO, A.IDDOCTOR, A.IDAGENCIA $selCitaMod,
+            A.FECHA_CITA, A.HORA_INICIO, A.IDDOCTOR, A.IDAGENCIA $selCitaMod $selCitaPago,
             D.NOMBRES  AS DOC_NOMBRES,
             D.APELLIDOS AS DOC_APELLIDOS
             $selDocCreds
@@ -437,6 +440,11 @@ $prevMedidas = trim($prevPesoTxt . ($prevPesoTxt && $prevTallaTxt ? ' · ' : '')
                         <span class="badge bg-info text-dark"><i class="bi bi-hospital me-1"></i><?php te('cal.inPerson'); ?></span>
                     <?php else: ?>
                         <span class="badge bg-light text-secondary border"><?php te('cal.telehealth'); ?></span>
+                    <?php endif; ?>
+                    <?php if (($d['FORMA_PAGO'] ?? '') === 'seguro'): ?>
+                        <span class="badge bg-primary"><i class="bi bi-shield-check me-1"></i><?php te('cal.paymentInsurance'); ?></span>
+                    <?php elseif (($d['FORMA_PAGO'] ?? '') === 'cash'): ?>
+                        <span class="badge bg-success"><i class="bi bi-cash me-1"></i><?php te('cal.paymentCash'); ?></span>
                     <?php endif; ?>
                 </div>
                 <div class="page-title-subheading att-pac-info mt-1" style="opacity:1;">

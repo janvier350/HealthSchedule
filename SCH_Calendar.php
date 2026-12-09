@@ -48,13 +48,20 @@ $tieneModalidad = (int)$conexion->query(
 if (!$tieneModalidad) { @$conexion->query("ALTER TABLE AG_CITA ADD COLUMN MODALIDAD VARCHAR(20) NULL"); }
 $selModalidad = ", A.MODALIDAD";
 
+// ¿Existe la columna FORMA_PAGO (Cash / Insurance)? — para mostrar lo elegido al crear la cita.
+$tieneFormaPago = (int)$conexion->query(
+    "SELECT COUNT(*) c FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA='$dbNameCita' AND TABLE_NAME='AG_CITA' AND COLUMN_NAME='FORMA_PAGO'"
+)->fetch_assoc()['c'] > 0;
+$selFormaPago = $tieneFormaPago ? ", A.FORMA_PAGO" : ", NULL AS FORMA_PAGO";
+
 $query = "SELECT
             A.IDCITA,
             A.IDPACIENTE,
             A.IDTIPOCONSULTA,
             A.IDDOCTOR,
             A.IDAGENCIA
-            $selIdSerie $selModalidad,
+            $selIdSerie $selModalidad $selFormaPago,
             CONCAT(B.NOMBRES, ' ', B.APELLIDOS) AS PACIENTE,
             B.TELEFONO,
             C.NOMBRES AS TIPO_CONSULTA,
@@ -177,6 +184,7 @@ while ($row = $resultado->fetch_assoc()) {
             'idagencia'      => $row['IDAGENCIA'],
             'idserie'        => $row['IDSERIE'] ?? null,
             'modalidad'      => $row['MODALIDAD'] ?? null,
+            'formapago'      => $row['FORMA_PAGO'] ?? null,
         )
     );
 }
@@ -1789,6 +1797,11 @@ function abrirModalCita(id, title, startDate, p) {
         <p><strong><?php te('cal.visitType'); ?>:</strong> ${(p.modalidad === 'in_person')
             ? '<span class="badge bg-info text-dark"><i class="bi bi-hospital me-1"></i><?php te('cal.inPerson'); ?></span>'
             : '<span class="badge bg-light text-secondary border"><?php te('cal.telehealth'); ?></span>'}</p>
+        <p><strong><?php te('cal.payment'); ?>:</strong> ${(p.formapago === 'seguro')
+            ? '<span class="badge bg-primary"><i class="bi bi-shield-check me-1"></i><?php te('cal.paymentInsurance'); ?></span>'
+            : (p.formapago === 'cash')
+                ? '<span class="badge bg-success"><i class="bi bi-cash me-1"></i><?php te('cal.paymentCash'); ?></span>'
+                : '<span class="text-muted">—</span>'}</p>
         ${p.comentario ? `<p><strong>${TC.lblComment}</strong> ${p.comentario}</p>` : ''}
     `;
 
