@@ -348,6 +348,14 @@ if ($rSegCat) { while ($sc = $rSegCat->fetch_assoc()) { $segurosCat[] = $sc; } }
                             <select id="epIcd10" name="idicd10" class="form-select"><option value="">—</option></select>
                         </div>
                     </div>
+                    <h6 class="text-muted mb-2 mt-2"><i class="bi bi-journal-text"></i> <?php te('pf.notes'); ?></h6>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold text-danger">
+                            <i class="bi bi-exclamation-triangle-fill"></i> <?php te('pf.alert'); ?>
+                        </label>
+                        <textarea id="epAlerta" name="alerta" class="form-control" rows="2"
+                                  placeholder="<?php te('pf.alertPh'); ?>"></textarea>
+                    </div>
                     <div class="mb-2">
                         <label class="form-label small fw-semibold"><?php te('pf.importantNotes'); ?></label>
                         <textarea id="epNotes" name="notes" class="form-control" rows="2"></textarea>
@@ -550,6 +558,7 @@ function editarPaciente(id) {
             document.getElementById('epState').value     = p.STATE     || '';
             document.getElementById('epZip').value       = p.ZIP       || '';
             document.getElementById('epIdioma').value    = (p.IDIOMA === 'en') ? 'en' : 'es';
+            document.getElementById('epAlerta').value    = p.ALERTA    || '';
             document.getElementById('epNotes').value     = p.NOTES     || '';
             document.getElementById('epAddNotes').value  = p.ADDNOTES  || '';
             _poblarSelectIcd10('epIcd10', p.IDICD10 || '');
