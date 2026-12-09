@@ -1951,7 +1951,8 @@ function cargarInfoPacienteCita(idPaciente) {
 
             var out = '';
             // La alerta del paciente va PRIMERO y bien visible al abrir la cita.
-            if (alerta) { out += alerta.outerHTML; }
+            // Se le agrega margen inferior para que no quede pegada a la edad.
+            if (alerta) { alerta.classList.add('mb-3'); out += alerta.outerHTML; }
             if (info) {
                 // Edad del paciente destacada (para que se vea grande en la cita)
                 var _edad = info.getAttribute('data-edad');
