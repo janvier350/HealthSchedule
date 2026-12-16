@@ -55,13 +55,21 @@ $tieneFormaPago = (int)$conexion->query(
 )->fetch_assoc()['c'] > 0;
 $selFormaPago = $tieneFormaPago ? ", A.FORMA_PAGO" : ", NULL AS FORMA_PAGO";
 
+// Columnas de COBRO por cita (self-healing): Pagado, Procesado, Monto pagado.
+$colsBilling = ['PAGADO' => 'TINYINT(1) NOT NULL DEFAULT 0', 'PROCESADO' => 'TINYINT(1) NOT NULL DEFAULT 0', 'MONTO_PAGADO' => 'DECIMAL(10,2) NULL'];
+foreach ($colsBilling as $colB => $defB) {
+    $existeB = (int)$conexion->query("SELECT COUNT(*) c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$dbNameCita' AND TABLE_NAME='AG_CITA' AND COLUMN_NAME='$colB'")->fetch_assoc()['c'] > 0;
+    if (!$existeB) { @$conexion->query("ALTER TABLE AG_CITA ADD COLUMN $colB $defB"); }
+}
+$selBilling = ", A.PAGADO, A.PROCESADO, A.MONTO_PAGADO";
+
 $query = "SELECT
             A.IDCITA,
             A.IDPACIENTE,
             A.IDTIPOCONSULTA,
             A.IDDOCTOR,
             A.IDAGENCIA
-            $selIdSerie $selModalidad $selFormaPago,
+            $selIdSerie $selModalidad $selFormaPago $selBilling,
             CONCAT(B.NOMBRES, ' ', B.APELLIDOS) AS PACIENTE,
             B.TELEFONO,
             C.NOMBRES AS TIPO_CONSULTA,
@@ -185,6 +193,9 @@ while ($row = $resultado->fetch_assoc()) {
             'idserie'        => $row['IDSERIE'] ?? null,
             'modalidad'      => $row['MODALIDAD'] ?? null,
             'formapago'      => $row['FORMA_PAGO'] ?? null,
+            'pagado'         => (int)($row['PAGADO'] ?? 0),
+            'procesado'      => (int)($row['PROCESADO'] ?? 0),
+            'monto'          => $row['MONTO_PAGADO'],
         )
     );
 }
@@ -949,6 +960,40 @@ if ((int)($conexion->query("SHOW TABLES LIKE 'ausencias_doctor'")->num_rows ?? 0
                         </div>
                     </div>
 
+                    <!-- Panel Cobro / Billing (oculto por defecto) -->
+                    <div id="billingSection" class="d-none border rounded p-3 bg-light mt-2">
+                        <h6 class="mb-3"><i class="bi bi-cash-coin"></i> <?php te('cal.billing.title'); ?></h6>
+                        <div class="row g-3 align-items-end">
+                            <div class="col-6 col-md-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="billPagado">
+                                    <label class="form-check-label fw-semibold" for="billPagado"><?php te('cal.billing.paid'); ?></label>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="billProcesado">
+                                    <label class="form-check-label fw-semibold" for="billProcesado"><?php te('cal.billing.processed'); ?></label>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-5">
+                                <label class="form-label fw-semibold mb-1"><?php te('cal.billing.amount'); ?></label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" step="0.01" min="0" id="billMonto" class="form-control" placeholder="0.00">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 mt-3">
+                            <button type="button" class="btn btn-success flex-grow-1" onclick="guardarBilling()">
+                                <i class="bi bi-check2-square"></i> <?php te('common.saveChanges'); ?>
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="cerrarBilling()">
+                                <?php te('common.cancel'); ?>
+                            </button>
+                        </div>
+                    </div>
+
                     <input type="hidden" id="idCita"     name="id">
                     <input type="hidden" id="estadoCita" name="estado">
                     <input type="hidden" id="motivoCancel" name="motivo">
@@ -969,6 +1014,9 @@ if ((int)($conexion->query("SHOW TABLES LIKE 'ausencias_doctor'")->num_rows ?? 0
                     </button>
                     <button id="btnReagendar" class="btn btn-warning" type="button" onclick="toggleReagendar()">
                         <i class="bi bi-calendar2-event"></i> <?php te('cal.reschedule'); ?>
+                    </button>
+                    <button id="btnBilling" class="btn btn-outline-success" type="button" onclick="toggleBilling()">
+                        <i class="bi bi-cash-coin"></i> <?php te('cal.billing.title'); ?>
                     </button>
                     <button id="btnConfirmar" class="btn btn-success" type="submit" onclick="setEstado('Confirmada')">
                         <i class="bi bi-check-circle"></i> <?php te('cal.confirm'); ?>
@@ -1229,6 +1277,7 @@ const TC = <?php echo json_encode(array(
     'updatedEmail'    => t('cal.js.updatedEmail'),
     'updatedNoEmail'  => t('cal.js.updatedNoEmail'),
     'editError'       => t('cal.js.editError'),
+    'billingSaved'    => t('cal.billing.saved'),
     'confirmDelete'   => t('cal.js.confirmDelete'),
     'deletedOk'       => t('cal.js.deletedOk'),
     'deletedNoEmail'  => t('cal.js.deletedNoEmail'),
@@ -1453,6 +1502,42 @@ function toggleEditar() {
 
 function cerrarEditar() {
     document.getElementById('editarSection').classList.add('d-none');
+}
+
+// ── Cobro / Billing por cita ─────────────────────────────────────────
+function toggleBilling() {
+    const section = document.getElementById('billingSection');
+    const hidden  = section.classList.contains('d-none');
+    cerrarEditar();
+    cerrarReagendar();
+    section.classList.toggle('d-none', !hidden);
+    if (hidden && citaActual) {
+        document.getElementById('billPagado').checked    = (citaActual.pagado == 1);
+        document.getElementById('billProcesado').checked = (citaActual.procesado == 1);
+        document.getElementById('billMonto').value       = (citaActual.monto !== '' && citaActual.monto != null) ? citaActual.monto : '';
+    }
+}
+
+function cerrarBilling() {
+    document.getElementById('billingSection').classList.add('d-none');
+}
+
+function guardarBilling() {
+    const id        = document.getElementById('idCita').value;
+    const pagado    = document.getElementById('billPagado').checked ? 1 : 0;
+    const procesado = document.getElementById('billProcesado').checked ? 1 : 0;
+    const monto     = document.getElementById('billMonto').value;
+    $.post('cita_billing_guardar.php', { idCita: id, pagado: pagado, procesado: procesado, monto: monto }, function(res){
+        res = (res || '').trim();
+        if (res === 'OK') {
+            alert(TC.billingSaved);
+            location.reload();
+        } else if (res === 'SIN_SESION') {
+            alert(TC.sessionLost || 'Session expired.');
+        } else {
+            alert((TC.editError || 'Error: ') + res);
+        }
+    }).fail(function(){ alert(TC.connError); });
 }
 
 async function guardarEdicion() {
@@ -1802,6 +1887,14 @@ function abrirModalCita(id, title, startDate, p) {
             : (p.formapago === 'cash')
                 ? '<span class="badge bg-success"><i class="bi bi-cash me-1"></i><?php te('cal.paymentCash'); ?></span>'
                 : '<span class="text-muted">—</span>'}</p>
+        <p><strong><?php te('cal.billing.title'); ?>:</strong>
+            ${p.pagado
+                ? '<span class="badge bg-success me-1"><i class="bi bi-check-lg"></i> <?php te('cal.billing.paid'); ?></span>'
+                : '<span class="badge bg-light text-secondary border me-1"><?php te('cal.billing.paid'); ?>: —</span>'}
+            ${p.procesado
+                ? '<span class="badge bg-success me-1"><i class="bi bi-check-lg"></i> <?php te('cal.billing.processed'); ?></span>'
+                : '<span class="badge bg-light text-secondary border me-1"><?php te('cal.billing.processed'); ?>: —</span>'}
+            ${(p.monto !== null && p.monto !== undefined && p.monto !== '') ? '<span class="badge bg-dark">$' + Number(p.monto).toFixed(2) + '</span>' : ''}</p>
         ${p.comentario ? `<p><strong>${TC.lblComment}</strong> ${p.comentario}</p>` : ''}
     `;
 
@@ -1819,7 +1912,10 @@ function abrirModalCita(id, title, startDate, p) {
         idagencia: p.idagencia,
         idpaciente: p.idpaciente,
         idserie: p.idserie || null,
-        modalidad: (p.modalidad === 'in_person') ? 'in_person' : 'telehealth'
+        modalidad: (p.modalidad === 'in_person') ? 'in_person' : 'telehealth',
+        pagado: p.pagado ? 1 : 0,
+        procesado: p.procesado ? 1 : 0,
+        monto: (p.monto !== null && p.monto !== undefined) ? p.monto : ''
     };
 
     const btnAtender     = document.getElementById('btnAtender');
