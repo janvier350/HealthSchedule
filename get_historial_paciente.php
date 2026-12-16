@@ -109,9 +109,11 @@ $tieneModCita = (int)$conexion->query("SELECT COUNT(*) c FROM information_schema
 $selModCita = $tieneModCita ? "C.MODALIDAD AS MODALIDAD" : "'' AS MODALIDAD";
 $tienePagoCita = (int)$conexion->query("SELECT COUNT(*) c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$dbName' AND TABLE_NAME='AG_CITA' AND COLUMN_NAME='FORMA_PAGO'")->fetch_assoc()['c'] > 0;
 $selPagoCita = $tienePagoCita ? "C.FORMA_PAGO AS FORMA_PAGO" : "'' AS FORMA_PAGO";
+$tieneBillCita = (int)$conexion->query("SELECT COUNT(*) c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$dbName' AND TABLE_NAME='AG_CITA' AND COLUMN_NAME='PAGADO'")->fetch_assoc()['c'] > 0;
+$selBillCita = $tieneBillCita ? "C.PAGADO AS PAGADO, C.MONTO_PAGADO AS MONTO_PAGADO" : "0 AS PAGADO, NULL AS MONTO_PAGADO";
 $stmtC = $conexion->prepare(
     "SELECT C.IDCITA, C.FECHA_CITA, C.HORA_INICIO, C.HORA_FIN,
-            C.ESTADO_CITA, $selModCita, $selPagoCita,
+            C.ESTADO_CITA, $selModCita, $selPagoCita, $selBillCita,
             TC.NOMBRES AS TIPO_CONSULTA,
             CONCAT(D.NOMBRES,' ',D.APELLIDOS) AS DOCTOR,
             H.IDHISTORIAL, H.PESO, H.TALLA, H.IMC, H.FECHA_REGISTRO
@@ -444,7 +446,7 @@ function imcColor($imc) {
                     <small class="text-muted">– <?php echo substr($c['HORA_FIN'],0,5); ?></small>
                 <?php endif; ?>
             </td>
-            <td><small><?php echo htmlspecialchars($c['TIPO_CONSULTA'] ?? '—'); ?></small><?php if (($c['MODALIDAD'] ?? '') === 'in_person'): ?> <span class="badge bg-info text-dark"><i class="bi bi-hospital"></i> <?php echo htmlspecialchars(t('cal.inPerson')); ?></span><?php endif; ?><?php if (($c['FORMA_PAGO'] ?? '') === 'seguro'): ?> <span class="badge bg-primary"><?php echo htmlspecialchars(t('cal.paymentInsurance')); ?></span><?php elseif (($c['FORMA_PAGO'] ?? '') === 'cash'): ?> <span class="badge bg-success"><?php echo htmlspecialchars(t('cal.paymentCash')); ?></span><?php endif; ?></td>
+            <td><small><?php echo htmlspecialchars($c['TIPO_CONSULTA'] ?? '—'); ?></small><?php if (($c['MODALIDAD'] ?? '') === 'in_person'): ?> <span class="badge bg-info text-dark"><i class="bi bi-hospital"></i> <?php echo htmlspecialchars(t('cal.inPerson')); ?></span><?php endif; ?><?php if (($c['FORMA_PAGO'] ?? '') === 'seguro'): ?> <span class="badge bg-primary"><?php echo htmlspecialchars(t('cal.paymentInsurance')); ?></span><?php elseif (($c['FORMA_PAGO'] ?? '') === 'cash'): ?> <span class="badge bg-success"><?php echo htmlspecialchars(t('cal.paymentCash')); ?></span><?php endif; ?><?php if (!empty($c['PAGADO'])): ?> <span class="badge bg-success"><i class="bi bi-check-lg"></i> <?php echo htmlspecialchars(t('cal.billing.paid')); ?><?php echo (($c['MONTO_PAGADO'] ?? null) !== null && $c['MONTO_PAGADO'] !== '') ? ' $'.number_format((float)$c['MONTO_PAGADO'], 2) : ''; ?></span><?php endif; ?></td>
             <td><small><?php echo htmlspecialchars(trim($c['DOCTOR']) ?: '—'); ?></small></td>
             <td class="text-center">
                 <span class="badge <?php echo $bc; ?>"
