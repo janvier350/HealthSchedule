@@ -285,6 +285,11 @@ $redirLang = $_SERVER['REQUEST_URI'] ?? 'home.php';
                             <i class="metismenu-icon"></i> <?php te('menu.accountsReceivable'); ?>
                         </a>
                     </li>
+                    <li>
+                        <a href="pagos_por_paciente.php" class="<?php echo menuActivo('pagos_por_paciente.php', $paginaActual); ?>">
+                            <i class="metismenu-icon"></i> <?php echo (current_lang()==='en'?'Payments by patient':'Pagos por paciente'); ?>
+                        </a>
+                    </li>
                     <?php endif; ?>
                     <?php if (puede('fact.kalix')): ?>
                     <li>
