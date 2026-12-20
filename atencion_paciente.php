@@ -904,7 +904,7 @@ $enA = (current_lang() === 'en');
                 <button class="btn btn-outline-primary" onclick="imprimirInforme()">
                     <i class="bi bi-printer"></i> <?php te('att.previewPrint'); ?>
                 </button>
-                <button class="btn btn-success px-4" onclick="guardarAtencion()">
+                <button id="btnGuardarFinalizar" class="btn btn-success px-4" onclick="guardarAtencion()">
                     <i class="bi bi-file-earmark-check"></i> <?php te('att.saveFinish'); ?>
                 </button>
             </div>
@@ -2069,6 +2069,14 @@ function guardarAtencion(){
     const imcVal  = parseFloat($('#imc').val()) || 0;
     if(!confirm(ATT.confirmFinish)) return;
     var sg = _sgValoresActuales();
+    // Bloquear el botón y mostrar "Guardando…" para evitar envíos múltiples y
+    // dar feedback claro (en el móvil se presionaba varias veces por no ver
+    // respuesta: en la bitácora se vio el mismo guardado 5 veces en un minuto).
+    var _MSG_SAVING = <?php echo json_encode(current_lang()==='en'?'Saving…':'Guardando…'); ?>;
+    var _btnFin = document.getElementById('btnGuardarFinalizar');
+    var _btnFinHtml = _btnFin ? _btnFin.innerHTML : '';
+    if (_btnFin) { _btnFin.disabled = true; _btnFin.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>' + _MSG_SAVING; }
+    function _restaurarBtnFin(){ if (_btnFin){ _btnFin.disabled = false; _btnFin.innerHTML = _btnFinHtml; } }
     // Mensajes claros si falla el "Guardar y finalizar": siempre recordando que
     // el texto quedó como borrador en el servidor (no se pierde).
     var _MSG_FINISH_FAIL = <?php echo json_encode(current_lang()==='en'
@@ -2097,15 +2105,18 @@ function guardarAtencion(){
                 alert(ATT.savedPartial + '\n\n' + r.substring(8).trim());
                 window.location.href = 'SCH_Calendar.php';
             } else if (r === 'DATOS_INCOMPLETOS') {
+                _restaurarBtnFin();
                 alert(ATT.emptyReport);
             } else if (r === 'SIN_SESION') {
                 alert(ATT.saveConnError);
                 window.location.href = 'index.php';
             } else {
+                _restaurarBtnFin();
                 alert(_MSG_FINISH_FAIL + '\n\n(' + r + ')');
             }
         },
         error: function(xhr){
+            _restaurarBtnFin();
             if (typeof _esRespuestaWaf === 'function' && _esRespuestaWaf(xhr)) alert(_MSG_FINISH_WAF);
             else alert(_MSG_FINISH_FAIL);
         }
