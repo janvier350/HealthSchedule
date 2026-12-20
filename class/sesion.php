@@ -28,10 +28,24 @@ if (!function_exists('iniciar_sesion_persistente')) {
         // se refresca y, al volver, la sesión ya no existe → la saca.
         // Con una carpeta propia (fuera de public_html) SOLO nuestro gc de 24 h
         // toca estos archivos, y la sesión sobrevive toda la jornada.
-        $dirSesiones = dirname(__DIR__, 3) . '/php_sessions'; // .../<dominio>/php_sessions (fuera de la web)
-        if (!is_dir($dirSesiones)) { @mkdir($dirSesiones, 0700, true); }
-        if (is_dir($dirSesiones) && is_writable($dirSesiones)) {
-            @ini_set('session.save_path', $dirSesiones);
+        // Se prueba primero FUERA de public_html (ideal). Si el hosting lo
+        // restringe (open_basedir), se usa un respaldo DENTRO de la app,
+        // protegido con .htaccess para que no sea accesible desde la web.
+        $candidatasSes = [
+            dirname(__DIR__, 3) . '/php_sessions',   // .../<dominio>/php_sessions (fuera de la web)
+            dirname(__DIR__, 1) . '/.hs_sessions',   // .../HealthSchedule/.hs_sessions (respaldo)
+        ];
+        foreach ($candidatasSes as $candSes) {
+            if (!is_dir($candSes)) { @mkdir($candSes, 0700, true); }
+            if (is_dir($candSes) && is_writable($candSes)) {
+                // Si quedó dentro de la web, bloquear el acceso HTTP a los archivos.
+                if (strpos($candSes, DIRECTORY_SEPARATOR . 'public_html' . DIRECTORY_SEPARATOR) !== false
+                    && !file_exists($candSes . '/.htaccess')) {
+                    @file_put_contents($candSes . '/.htaccess', "Require all denied\nDeny from all\n");
+                }
+                @ini_set('session.save_path', $candSes);
+                break;
+            }
         }
 
         // La cookie debe quedar persistente (Max-Age) ANTES de iniciar la sesión.
