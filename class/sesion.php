@@ -19,6 +19,21 @@ if (!function_exists('iniciar_sesion_persistente')) {
         $https = (!empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off')
               || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 
+        // ── Archivos de sesión en una carpeta PROPIA de la cuenta ────────────
+        // Causa de que "saque" tan seguido (sobre todo en el teléfono): en el
+        // hosting compartido, el recolector (gc) del servidor —con un
+        // gc_maxlifetime corto por defecto, o disparado por otros sitios— borra
+        // los archivos de sesión a los ~20-30 min de inactividad. En el móvil el
+        // "keep-alive" no corre con la pantalla bloqueada, así que el archivo no
+        // se refresca y, al volver, la sesión ya no existe → la saca.
+        // Con una carpeta propia (fuera de public_html) SOLO nuestro gc de 24 h
+        // toca estos archivos, y la sesión sobrevive toda la jornada.
+        $dirSesiones = dirname(__DIR__, 3) . '/php_sessions'; // .../<dominio>/php_sessions (fuera de la web)
+        if (!is_dir($dirSesiones)) { @mkdir($dirSesiones, 0700, true); }
+        if (is_dir($dirSesiones) && is_writable($dirSesiones)) {
+            @ini_set('session.save_path', $dirSesiones);
+        }
+
         // La cookie debe quedar persistente (Max-Age) ANTES de iniciar la sesión.
         if (PHP_VERSION_ID >= 70300) {
             session_set_cookie_params([
