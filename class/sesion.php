@@ -19,34 +19,13 @@ if (!function_exists('iniciar_sesion_persistente')) {
         $https = (!empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off')
               || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 
-        // ── Archivos de sesión en una carpeta PROPIA de la cuenta ────────────
-        // Causa de que "saque" tan seguido (sobre todo en el teléfono): en el
-        // hosting compartido, el recolector (gc) del servidor —con un
-        // gc_maxlifetime corto por defecto, o disparado por otros sitios— borra
-        // los archivos de sesión a los ~20-30 min de inactividad. En el móvil el
-        // "keep-alive" no corre con la pantalla bloqueada, así que el archivo no
-        // se refresca y, al volver, la sesión ya no existe → la saca.
-        // Con una carpeta propia (fuera de public_html) SOLO nuestro gc de 24 h
-        // toca estos archivos, y la sesión sobrevive toda la jornada.
-        // Se prueba primero FUERA de public_html (ideal). Si el hosting lo
-        // restringe (open_basedir), se usa un respaldo DENTRO de la app,
-        // protegido con .htaccess para que no sea accesible desde la web.
-        $candidatasSes = [
-            dirname(__DIR__, 3) . '/php_sessions',   // .../<dominio>/php_sessions (fuera de la web)
-            dirname(__DIR__, 1) . '/.hs_sessions',   // .../HealthSchedule/.hs_sessions (respaldo)
-        ];
-        foreach ($candidatasSes as $candSes) {
-            if (!is_dir($candSes)) { @mkdir($candSes, 0700, true); }
-            if (is_dir($candSes) && is_writable($candSes)) {
-                // Si quedó dentro de la web, bloquear el acceso HTTP a los archivos.
-                if (strpos($candSes, DIRECTORY_SEPARATOR . 'public_html' . DIRECTORY_SEPARATOR) !== false
-                    && !file_exists($candSes . '/.htaccess')) {
-                    @file_put_contents($candSes . '/.htaccess', "Require all denied\nDeny from all\n");
-                }
-                @ini_set('session.save_path', $candSes);
-                break;
-            }
-        }
+        // NOTA: NO cambiar aquí session.save_path a una carpeta propia. Se probó
+        // (dic 2026) para alargar la vida de la sesión, pero ROMPIÓ el guardado:
+        // endpoints como guardar_atencion.php usan session_start() normal (ruta
+        // por defecto), mientras estas páginas usaban la ruta propia → la sesión
+        // no se encontraba al guardar ("Connection error while saving"). Para
+        // cambiar la ruta de sesión habría que hacerlo de forma GLOBAL (todos
+        // los session_start del sistema), no solo aquí.
 
         // La cookie debe quedar persistente (Max-Age) ANTES de iniciar la sesión.
         if (PHP_VERSION_ID >= 70300) {
