@@ -55,13 +55,13 @@ $tieneFormaPago = (int)$conexion->query(
 )->fetch_assoc()['c'] > 0;
 $selFormaPago = $tieneFormaPago ? ", A.FORMA_PAGO" : ", NULL AS FORMA_PAGO";
 
-// Columnas de COBRO por cita (self-healing): Pagado, Procesado, Monto pagado.
-$colsBilling = ['PAGADO' => 'TINYINT(1) NOT NULL DEFAULT 0', 'PROCESADO' => 'TINYINT(1) NOT NULL DEFAULT 0', 'MONTO_PAGADO' => 'DECIMAL(10,2) NULL'];
+// Columnas de COBRO por cita (self-healing): Pagado, Monto, Fecha de pago, Nota.
+$colsBilling = ['PAGADO' => 'TINYINT(1) NOT NULL DEFAULT 0', 'PROCESADO' => 'TINYINT(1) NOT NULL DEFAULT 0', 'MONTO_PAGADO' => 'DECIMAL(10,2) NULL', 'FECHA_PAGO' => 'DATE NULL', 'PAGO_NOTA' => 'VARCHAR(255) NULL'];
 foreach ($colsBilling as $colB => $defB) {
     $existeB = (int)$conexion->query("SELECT COUNT(*) c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='$dbNameCita' AND TABLE_NAME='AG_CITA' AND COLUMN_NAME='$colB'")->fetch_assoc()['c'] > 0;
     if (!$existeB) { @$conexion->query("ALTER TABLE AG_CITA ADD COLUMN $colB $defB"); }
 }
-$selBilling = ", A.PAGADO, A.PROCESADO, A.MONTO_PAGADO";
+$selBilling = ", A.PAGADO, A.MONTO_PAGADO, A.FECHA_PAGO, A.PAGO_NOTA";
 
 $query = "SELECT
             A.IDCITA,
@@ -194,8 +194,9 @@ while ($row = $resultado->fetch_assoc()) {
             'modalidad'      => $row['MODALIDAD'] ?? null,
             'formapago'      => $row['FORMA_PAGO'] ?? null,
             'pagado'         => (int)($row['PAGADO'] ?? 0),
-            'procesado'      => (int)($row['PROCESADO'] ?? 0),
             'monto'          => $row['MONTO_PAGADO'],
+            'fecha_pago'     => $row['FECHA_PAGO'] ?? null,
+            'pago_nota'      => $row['PAGO_NOTA'] ?? null,
         )
     );
 }
@@ -966,22 +967,24 @@ if ((int)($conexion->query("SHOW TABLES LIKE 'ausencias_doctor'")->num_rows ?? 0
                         <div class="row g-3 align-items-end">
                             <div class="col-6 col-md-3">
                                 <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" id="billPagado">
+                                    <input class="form-check-input" type="checkbox" id="billPagado" onchange="_billFechaAuto()">
                                     <label class="form-check-label fw-semibold" for="billPagado"><?php te('cal.billing.paid'); ?></label>
                                 </div>
                             </div>
-                            <div class="col-6 col-md-3">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" id="billProcesado">
-                                    <label class="form-check-label fw-semibold" for="billProcesado"><?php te('cal.billing.processed'); ?></label>
-                                </div>
-                            </div>
-                            <div class="col-12 col-md-5">
+                            <div class="col-6 col-md-4">
                                 <label class="form-label fw-semibold mb-1"><?php te('cal.billing.amount'); ?></label>
                                 <div class="input-group">
                                     <span class="input-group-text">$</span>
                                     <input type="number" step="0.01" min="0" id="billMonto" class="form-control" placeholder="0.00">
                                 </div>
+                            </div>
+                            <div class="col-12 col-md-5">
+                                <label class="form-label fw-semibold mb-1"><?php te('cal.billing.date'); ?></label>
+                                <input type="date" id="billFecha" class="form-control">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold mb-1"><?php te('cal.billing.extra'); ?></label>
+                                <input type="text" id="billNota" class="form-control" maxlength="255" placeholder="<?php te('cal.billing.extraPh'); ?>">
                             </div>
                         </div>
                         <div class="d-flex gap-2 mt-3">
@@ -1512,9 +1515,20 @@ function toggleBilling() {
     cerrarReagendar();
     section.classList.toggle('d-none', !hidden);
     if (hidden && citaActual) {
-        document.getElementById('billPagado').checked    = (citaActual.pagado == 1);
-        document.getElementById('billProcesado').checked = (citaActual.procesado == 1);
-        document.getElementById('billMonto').value       = (citaActual.monto !== '' && citaActual.monto != null) ? citaActual.monto : '';
+        document.getElementById('billPagado').checked = (citaActual.pagado == 1);
+        document.getElementById('billMonto').value    = (citaActual.monto !== '' && citaActual.monto != null) ? citaActual.monto : '';
+        document.getElementById('billFecha').value    = citaActual.fecha_pago || '';
+        document.getElementById('billNota').value     = citaActual.pago_nota  || '';
+    }
+}
+
+// Al marcar "Pagado", si no hay fecha de pago, poner hoy por defecto.
+function _billFechaAuto() {
+    var chk = document.getElementById('billPagado');
+    var fch = document.getElementById('billFecha');
+    if (chk && chk.checked && fch && !fch.value) {
+        var d = new Date();
+        fch.value = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
     }
 }
 
@@ -1523,11 +1537,12 @@ function cerrarBilling() {
 }
 
 function guardarBilling() {
-    const id        = document.getElementById('idCita').value;
-    const pagado    = document.getElementById('billPagado').checked ? 1 : 0;
-    const procesado = document.getElementById('billProcesado').checked ? 1 : 0;
-    const monto     = document.getElementById('billMonto').value;
-    $.post('cita_billing_guardar.php', { idCita: id, pagado: pagado, procesado: procesado, monto: monto }, function(res){
+    const id       = document.getElementById('idCita').value;
+    const pagado   = document.getElementById('billPagado').checked ? 1 : 0;
+    const monto    = document.getElementById('billMonto').value;
+    const fechaPago= document.getElementById('billFecha').value;
+    const nota     = document.getElementById('billNota').value;
+    $.post('cita_billing_guardar.php', { idCita: id, pagado: pagado, monto: monto, fechaPago: fechaPago, nota: nota }, function(res){
         res = (res || '').trim();
         if (res === 'OK') {
             alert(TC.billingSaved);
@@ -1841,6 +1856,10 @@ const ESTADOS_CERRADOS = ['A', 'Cancelada', 'Cancelado', 'Cancelación Tardía',
 
 let citaActual = null; // datos de la cita abierta en el modal (para prellenar el panel de edición)
 
+// Helpers para el detalle de la cita (escape y formato de fecha de pago).
+function _esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function _fmtFechaPago(f){ if(!f) return ''; var p=String(f).substring(0,10).split('-'); return p.length===3 ? (p[1]+'/'+p[2]+'/'+p[0]) : f; }
+
 function abrirModalCita(id, title, startDate, p) {
     const est      = p.cita || 'Pendiente';
     const atendida = est === 'A';
@@ -1891,10 +1910,9 @@ function abrirModalCita(id, title, startDate, p) {
             ${p.pagado
                 ? '<span class="badge bg-success me-1"><i class="bi bi-check-lg"></i> <?php te('cal.billing.paid'); ?></span>'
                 : '<span class="badge bg-light text-secondary border me-1"><?php te('cal.billing.paid'); ?>: —</span>'}
-            ${p.procesado
-                ? '<span class="badge bg-success me-1"><i class="bi bi-check-lg"></i> <?php te('cal.billing.processed'); ?></span>'
-                : '<span class="badge bg-light text-secondary border me-1"><?php te('cal.billing.processed'); ?>: —</span>'}
-            ${(p.monto !== null && p.monto !== undefined && p.monto !== '') ? '<span class="badge bg-dark">$' + Number(p.monto).toFixed(2) + '</span>' : ''}</p>
+            ${(p.monto !== null && p.monto !== undefined && p.monto !== '') ? '<span class="badge bg-dark me-1">$' + Number(p.monto).toFixed(2) + '</span>' : ''}
+            ${p.fecha_pago ? '<span class="badge bg-secondary"><i class="bi bi-calendar-event me-1"></i>' + _fmtFechaPago(p.fecha_pago) + '</span>' : ''}</p>
+        ${p.pago_nota ? `<p><strong><?php te('cal.billing.extra'); ?>:</strong> ${_esc(p.pago_nota)}</p>` : ''}
         ${p.comentario ? `<p><strong>${TC.lblComment}</strong> ${p.comentario}</p>` : ''}
     `;
 
@@ -1914,8 +1932,9 @@ function abrirModalCita(id, title, startDate, p) {
         idserie: p.idserie || null,
         modalidad: (p.modalidad === 'in_person') ? 'in_person' : 'telehealth',
         pagado: p.pagado ? 1 : 0,
-        procesado: p.procesado ? 1 : 0,
-        monto: (p.monto !== null && p.monto !== undefined) ? p.monto : ''
+        monto: (p.monto !== null && p.monto !== undefined) ? p.monto : '',
+        fecha_pago: p.fecha_pago || '',
+        pago_nota: p.pago_nota || ''
     };
 
     const btnAtender     = document.getElementById('btnAtender');
