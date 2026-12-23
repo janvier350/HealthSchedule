@@ -22,18 +22,17 @@ $colBill = (int)$conexion->query("SELECT COUNT(*) c FROM information_schema.COLU
 
 $q = trim($_GET['q'] ?? '');
 $f = $_GET['f'] ?? 'todos';
-$fValidos = ['todos','pagados','procesados','sinprocesar'];
+$fValidos = ['todos','pagados','nopagados'];
 if (!in_array($f, $fValidos, true)) $f = 'todos';
 
 $rows = [];
-$tot  = ['monto'=>0, 'n'=>0, 'pagados'=>0, 'procesados'=>0];
+$tot  = ['monto'=>0, 'n'=>0, 'pagados'=>0];
 
 if ($colBill) {
-    // Solo visitas con algún cobro registrado.
-    $where = "C.ESTADO='A' AND (C.PAGADO=1 OR C.PROCESADO=1 OR (C.MONTO_PAGADO IS NOT NULL AND C.MONTO_PAGADO>0))";
-    if ($f === 'pagados')         $where .= " AND C.PAGADO=1";
-    elseif ($f === 'procesados')  $where .= " AND C.PROCESADO=1";
-    elseif ($f === 'sinprocesar') $where .= " AND C.PROCESADO=0";
+    // Solo visitas con algún cobro registrado (pagado o con monto).
+    $where = "C.ESTADO='A' AND (C.PAGADO=1 OR (C.MONTO_PAGADO IS NOT NULL AND C.MONTO_PAGADO>0))";
+    if ($f === 'pagados')        $where .= " AND C.PAGADO=1";
+    elseif ($f === 'nopagados')  $where .= " AND (C.PAGADO=0 OR C.PAGADO IS NULL)";
     $params = []; $types = '';
     if ($q !== '') {
         $where .= " AND (P.NOMBRES LIKE ? OR P.APELLIDOS LIKE ? OR CONCAT(P.NOMBRES,' ',P.APELLIDOS) LIKE ?)";
@@ -42,22 +41,21 @@ if ($colBill) {
 
     // Totales
     $sqlTot = "SELECT COALESCE(SUM(C.MONTO_PAGADO),0) monto, COUNT(*) n,
-                      SUM(CASE WHEN C.PAGADO=1 THEN 1 ELSE 0 END) pagados,
-                      SUM(CASE WHEN C.PROCESADO=1 THEN 1 ELSE 0 END) procesados
+                      SUM(CASE WHEN C.PAGADO=1 THEN 1 ELSE 0 END) pagados
                FROM AG_CITA C INNER JOIN AG_PACIENTE P ON P.IDPACIENTE=C.IDPACIENTE
                WHERE $where";
     if ($st = $conexion->prepare($sqlTot)) {
         if ($types) $st->bind_param($types, ...$params);
         $st->execute();
         if ($rt = $st->get_result()->fetch_assoc()) {
-            $tot = ['monto'=>(float)$rt['monto'], 'n'=>(int)$rt['n'], 'pagados'=>(int)$rt['pagados'], 'procesados'=>(int)$rt['procesados']];
+            $tot = ['monto'=>(float)$rt['monto'], 'n'=>(int)$rt['n'], 'pagados'=>(int)$rt['pagados']];
         }
         $st->close();
     }
 
     // Filas
     $sqlRows = "SELECT C.IDCITA, C.FECHA_CITA, C.HORA_INICIO, C.MODALIDAD, C.FORMA_PAGO,
-                       C.PAGADO, C.PROCESADO, C.MONTO_PAGADO,
+                       C.PAGADO, C.MONTO_PAGADO, C.FECHA_PAGO, C.PAGO_NOTA,
                        TC.NOMBRES AS TIPO_CONSULTA,
                        P.IDPACIENTE, P.NOMBRES, P.APELLIDOS
                 FROM AG_CITA C
@@ -129,9 +127,6 @@ if ($colBill) {
                     <div class="col"><div class="card shadow-sm text-center"><div class="card-body py-2">
                         <div class="text-muted small"><?php echo $en?'Paid':'Pagadas'; ?></div>
                         <div class="h5 mb-0 text-success"><?php echo number_format($tot['pagados']); ?></div></div></div></div>
-                    <div class="col"><div class="card shadow-sm text-center"><div class="card-body py-2">
-                        <div class="text-muted small"><?php echo $en?'Processed':'Procesadas'; ?></div>
-                        <div class="h5 mb-0 text-primary"><?php echo number_format($tot['procesados']); ?></div></div></div></div>
                 </div>
 
                 <!-- Buscador + filtro -->
@@ -143,10 +138,9 @@ if ($colBill) {
                         </div></div>
                         <div class="col-auto">
                             <select name="f" class="form-select" onchange="this.form.submit()">
-                                <option value="todos"       <?php echo $f==='todos'?'selected':''; ?>><?php echo $en?'All with payment':'Todas con cobro'; ?></option>
-                                <option value="pagados"     <?php echo $f==='pagados'?'selected':''; ?>><?php echo $en?'Paid only':'Solo pagadas'; ?></option>
-                                <option value="procesados"  <?php echo $f==='procesados'?'selected':''; ?>><?php echo $en?'Processed only':'Solo procesadas'; ?></option>
-                                <option value="sinprocesar" <?php echo $f==='sinprocesar'?'selected':''; ?>><?php echo $en?'Not processed':'Sin procesar'; ?></option>
+                                <option value="todos"     <?php echo $f==='todos'?'selected':''; ?>><?php echo $en?'All with payment':'Todas con cobro'; ?></option>
+                                <option value="pagados"   <?php echo $f==='pagados'?'selected':''; ?>><?php echo $en?'Paid only':'Solo pagadas'; ?></option>
+                                <option value="nopagados" <?php echo $f==='nopagados'?'selected':''; ?>><?php echo $en?'Not paid':'Sin pagar'; ?></option>
                             </select>
                         </div>
                         <div class="col-auto"><button class="btn btn-primary"><?php echo $en?'Search':'Buscar'; ?></button>
@@ -164,7 +158,8 @@ if ($colBill) {
                             <th><?php echo $en?'Payment':'Forma de pago'; ?></th>
                             <th class="text-end"><?php echo $en?'Amount':'Monto'; ?></th>
                             <th class="text-center"><?php echo $en?'Paid':'Pagado'; ?></th>
-                            <th class="text-center"><?php echo $en?'Processed':'Procesado'; ?></th>
+                            <th><?php echo $en?'Payment date':'Fecha de pago'; ?></th>
+                            <th><?php echo $en?'Extra info':'Info extra'; ?></th>
                         </tr></thead>
                         <tbody>
                         <?php if ($rows): $pacPrev = null; foreach ($rows as $r):
@@ -182,10 +177,11 @@ if ($colBill) {
                                 </small></td>
                                 <td class="text-end fw-semibold"><?php echo ($r['MONTO_PAGADO']!==null && $r['MONTO_PAGADO']!=='') ? '$'.number_format((float)$r['MONTO_PAGADO'],2) : '—'; ?></td>
                                 <td class="text-center"><?php echo !empty($r['PAGADO']) ? '<span class="badge bg-success"><i class="bi bi-check-lg"></i></span>' : '<span class="text-muted">—</span>'; ?></td>
-                                <td class="text-center"><?php echo !empty($r['PROCESADO']) ? '<span class="badge bg-primary"><i class="bi bi-check-lg"></i></span>' : '<span class="text-muted">—</span>'; ?></td>
+                                <td><small><?php echo !empty($r['FECHA_PAGO']) ? htmlspecialchars(date('m/d/Y', strtotime($r['FECHA_PAGO']))) : '—'; ?></small></td>
+                                <td style="max-width:220px;"><small class="text-muted"><?php echo h($r['PAGO_NOTA'] ?? '') ?: '—'; ?></small></td>
                             </tr>
                         <?php endforeach; else: ?>
-                            <tr><td colspan="7" class="text-center py-5 text-muted"><i class="bi bi-cash-stack fs-2 d-block mb-2"></i><?php echo $en?'No payments recorded yet.':'Aún no hay cobros registrados.'; ?></td></tr>
+                            <tr><td colspan="8" class="text-center py-5 text-muted"><i class="bi bi-cash-stack fs-2 d-block mb-2"></i><?php echo $en?'No payments recorded yet.':'Aún no hay cobros registrados.'; ?></td></tr>
                         <?php endif; ?>
                         </tbody>
                     </table>
