@@ -167,7 +167,7 @@ if ($colBill) {
                             $nuevoPac = ($pacPrev !== $r['IDPACIENTE']); $pacPrev = $r['IDPACIENTE'];
                         ?>
                             <tr<?php echo $nuevoPac ? ' style="border-top:2px solid #dee2e6;"' : ''; ?>>
-                                <td><small class="<?php echo $nuevoPac?'fw-semibold':'text-muted'; ?>"><?php echo $nuevoPac ? h($nombre) : ''; ?></small></td>
+                                <td><small class="<?php echo $nuevoPac?'fw-semibold':'text-muted'; ?>"><?php echo $nuevoPac ? h($nombre) : ''; ?></small><?php if ($nuevoPac): ?> <a href="estado_cuenta_paciente.php?id=<?php echo (int)$r['IDPACIENTE']; ?>" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-1 ms-1" title="<?php echo $en?'Statement (PDF)':'Estado de cuenta (PDF)'; ?>"><i class="bi bi-filetype-pdf"></i></a><?php endif; ?></td>
                                 <td><small><?php echo $r['FECHA_CITA']?date('m/d/Y',strtotime($r['FECHA_CITA'])):'—'; ?></small></td>
                                 <td><small><?php echo h($r['TIPO_CONSULTA'] ?? '—'); ?><?php echo (($r['MODALIDAD']??'')==='in_person')?' · '.($en?'In person':'Presencial'):''; ?></small></td>
                                 <td><small>
