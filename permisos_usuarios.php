@@ -64,7 +64,7 @@ foreach ($catalogo as $key=>$info) { $grupos[$info[1]][$key] = $info; }
     <title>Permisos por usuario</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="./main.css?v=dyn1" rel="stylesheet">
+    <link href="./main.css?v=dyn2" rel="stylesheet">
     <script src="js/jquery.min.js"></script>
     <style>
         .perm-def{ font-size:.72rem; padding:1px 7px; border-radius:20px; }

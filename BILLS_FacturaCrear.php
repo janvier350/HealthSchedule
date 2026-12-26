@@ -16,7 +16,7 @@
     <link href='./fullcalendar/main.css' rel='stylesheet' />
     <script src='./fullcalendar/main.js'></script>
     <script src="./js/calendar.js?2"></script>
-    <link href="./main.css?v=dyn1" rel="stylesheet">
+    <link href="./main.css?v=dyn2" rel="stylesheet">
 
     <!-- cdn data tables -->
     <!-- <link href="https://cdn.datatables.net/v/dt/dt-1.13.2/datatables.min.css"/>

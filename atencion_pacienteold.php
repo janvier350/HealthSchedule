@@ -59,7 +59,7 @@ $doctorAtiende = ($sessionNombres || $sessionApellidos)
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
     <link href="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.css" rel="stylesheet">
-    <link href="main.css?v=dyn1" rel="stylesheet">
+    <link href="main.css?v=dyn2" rel="stylesheet">
     <script src="js/jquery.min.js"></script>
     <style>
         .unit-toggle .btn { padding: 2px 8px; font-size: 0.78rem; }
