@@ -11,7 +11,7 @@
         <meta name="msapplication-tap-highlight" content="no">
         <link rel="apple-touch-icon" href="images/icono.png">
         <link rel="shortcut icon" href="images/icono.png">
-        <link href="./main.css" rel="stylesheet">
+        <link href="./main.css?v=dyn1" rel="stylesheet">
         <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
         <script type="text/javascript" src="./js/charts.js"></script>
     </head>

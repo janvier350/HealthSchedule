@@ -264,9 +264,9 @@ if ((int)($conexion->query("SHOW TABLES LIKE 'ausencias_doctor'")->num_rows ?? 0
 <head>
     <meta charset="utf-8">
     <!-- Favicon de la app -->
-    <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
-    <link rel="alternate icon" type="image/png" href="images/favicon.png">
-    <link rel="apple-touch-icon" href="images/favicon.png">
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg?v=dyn1">
+    <link rel="alternate icon" type="image/png" href="images/favicon.png?v=dyn1">
+    <link rel="apple-touch-icon" href="images/favicon.png?v=dyn1">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no">
     <title><?php te('cal.pageTitle'); ?></title>
@@ -274,8 +274,8 @@ if ((int)($conexion->query("SHOW TABLES LIKE 'ausencias_doctor'")->num_rows ?? 0
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/css/select2-bootstrap-5-theme.min.css" rel="stylesheet">
-    <link href="./fullcalendar/main.css" rel="stylesheet">
-    <link href="./main.css" rel="stylesheet">
+    <link href="./fullcalendar/main.css?v=dyn1" rel="stylesheet">
+    <link href="./main.css?v=dyn1" rel="stylesheet">
     <script src="js/jquery.min.js"></script>
     <style>
         /* ── Modal Agendar Cita: campos claros y con borde (independiente del CDN) ── */

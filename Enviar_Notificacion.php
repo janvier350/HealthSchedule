@@ -16,9 +16,9 @@ requerir('agenda.notificacion');
 <head>
     <meta charset="utf-8">
     <!-- Favicon de la app -->
-    <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
-    <link rel="alternate icon" type="image/png" href="images/favicon.png">
-    <link rel="apple-touch-icon" href="images/favicon.png">
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg?v=dyn1">
+    <link rel="alternate icon" type="image/png" href="images/favicon.png?v=dyn1">
+    <link rel="apple-touch-icon" href="images/favicon.png?v=dyn1">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta http-equiv="Content-Language" content="en">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
@@ -37,7 +37,7 @@ requerir('agenda.notificacion');
     <link href='./fullcalendar/main.css' rel='stylesheet' />
     <script src='./fullcalendar/main.js'></script>
     <script src="./js/calendar.js?2"></script>
-    <link href="./main.css" rel="stylesheet"></head>
+    <link href="./main.css?v=dyn1" rel="stylesheet"></head>
 <body>
 <div class="app-container app-theme-white body-tabs-shadow fixed-sidebar fixed-header">
         

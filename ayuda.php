@@ -15,13 +15,13 @@ $en = (current_lang() === 'en');
 <html lang="<?php echo current_lang(); ?>">
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
-    <link rel="alternate icon" type="image/png" href="images/favicon.png">
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg?v=dyn1">
+    <link rel="alternate icon" type="image/png" href="images/favicon.png?v=dyn1">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?php te('help.centerTitle'); ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="./main.css" rel="stylesheet">
+    <link href="./main.css?v=dyn1" rel="stylesheet">
     <script src="js/jquery.min.js"></script>
     <style>
         .help-acc .accordion-button { font-weight:600; }
