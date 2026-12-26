@@ -82,12 +82,12 @@ $jsv = @filemtime(__DIR__.'/js/tickets.js') ?: time();
 <html lang="<?php echo current_lang(); ?>">
 <head>
     <meta charset="UTF-8">
-    <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg?v=dyn1">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?php echo $en?'Requests / Tickets':'Solicitudes / Tickets'; ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="./main.css" rel="stylesheet">
+    <link href="./main.css?v=dyn1" rel="stylesheet">
     <script src="js/jquery.min.js"></script>
 </head>
 <body>

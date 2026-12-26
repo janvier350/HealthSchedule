@@ -763,3 +763,36 @@ if (typeof window.verInforme !== 'function') {
     };
 }
 </script>
+<style>
+/* Evita el "flash" de submenús abiertos en páginas que no cargan el bundle del tema. */
+.vertical-nav-menu li > ul:not(.mm-collapse){display:none}
+</style>
+<script>
+/* Acordeón del menú lateral (fallback). Si el tema ya cargó metisMenu, no hace nada. */
+(function(){
+  function run(){
+    if (window.jQuery && jQuery.fn && typeof jQuery.fn.metisMenu === 'function') return;
+    var nav = document.querySelector('.vertical-nav-menu');
+    if (!nav) return;
+    nav.querySelectorAll('li > ul').forEach(function(sub){
+      var li = sub.parentElement;
+      var link = li.querySelector(':scope > a');
+      if (!link) return;
+      sub.classList.add('mm-collapse');
+      if (sub.querySelector('a.mm-active, a.active')) { sub.classList.add('mm-show'); li.classList.add('mm-active'); }
+      link.addEventListener('click', function(e){
+        if ((link.getAttribute('href') || '') === '#') e.preventDefault();
+        var abrir = !sub.classList.contains('mm-show');
+        var cont = li.parentElement;
+        cont.querySelectorAll(':scope > li > ul.mm-show').forEach(function(o){
+          if (o !== sub){ o.classList.remove('mm-show'); o.parentElement.classList.remove('mm-active'); }
+        });
+        sub.classList.toggle('mm-show', abrir);
+        li.classList.toggle('mm-active', abrir);
+      });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  else run();
+})();
+</script>

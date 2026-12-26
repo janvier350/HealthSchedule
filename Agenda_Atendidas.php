@@ -9,9 +9,9 @@ $conexion=conectarse();
 <head>
     <meta charset="utf-8">
     <!-- Favicon de la app -->
-    <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
-    <link rel="alternate icon" type="image/png" href="images/favicon.png">
-    <link rel="apple-touch-icon" href="images/favicon.png">
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg?v=dyn1">
+    <link rel="alternate icon" type="image/png" href="images/favicon.png?v=dyn1">
+    <link rel="apple-touch-icon" href="images/favicon.png?v=dyn1">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta http-equiv="Content-Language" content="en">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
@@ -29,7 +29,7 @@ $conexion=conectarse();
     <link href='./fullcalendar/main.css' rel='stylesheet' />
     <script src='./fullcalendar/main.js'></script>
     <script src="./js/calendar.js?2"></script>
-    <link href="./main.css" rel="stylesheet">
+    <link href="./main.css?v=dyn1" rel="stylesheet">
 
     <!-- cdn data tables -->
     <!-- <link href="https://cdn.datatables.net/v/dt/dt-1.13.2/datatables.min.css"/>
