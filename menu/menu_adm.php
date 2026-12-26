@@ -763,10 +763,6 @@ if (typeof window.verInforme !== 'function') {
     };
 }
 </script>
-<style>
-/* Evita el "flash" de submenús abiertos en páginas que no cargan el bundle del tema. */
-.vertical-nav-menu li > ul:not(.mm-collapse){display:none}
-</style>
 <script>
 /* Acordeón del menú lateral (fallback). Si el tema ya cargó metisMenu, no hace nada. */
 (function(){
