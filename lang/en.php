@@ -11,7 +11,7 @@ return array(
     'lang.english'             => 'English',
 
     // ── Login ──────────────────────────────────────────────────────────
-    'login.pageTitle'          => 'Sross Nutritions — Sign In',
+    'login.pageTitle'          => 'Dynamic OTG — Sign In',
     'login.welcome'            => 'Welcome',
     'login.subtitle'           => 'Enter your credentials to continue',
     'login.user'               => 'Username',
