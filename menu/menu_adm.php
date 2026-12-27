@@ -767,8 +767,20 @@ if (typeof window.verInforme !== 'function') {
 /* Acordeón del menú lateral (fallback). Si el tema ya cargó metisMenu, no hace nada. */
 (function(){
   function run(){
-    // Si la página carga el bundle del tema, metisMenu maneja el menú: no duplicamos manejadores.
+    // Si la página carga el bundle del tema, metisMenu/el toggle lo maneja: no duplicamos manejadores.
     if (document.querySelector('script[src*="assets/scripts/main.js"]')) return;
+
+    // Botón hamburguesa: abre/cierra el menú lateral en móvil (equivalente al del bundle del tema).
+    var mToggle = document.querySelector('.mobile-toggle-nav');
+    var appCont = document.querySelector('.app-container');
+    if (mToggle && appCont && !mToggle.dataset.mnuBound) {
+      mToggle.dataset.mnuBound = '1';
+      mToggle.addEventListener('click', function(){
+        mToggle.classList.toggle('is-active');
+        appCont.classList.toggle('sidebar-mobile-open');
+      });
+    }
+
     var nav = document.querySelector('.vertical-nav-menu');
     if (!nav) return;
     nav.querySelectorAll('li > ul').forEach(function(sub){
