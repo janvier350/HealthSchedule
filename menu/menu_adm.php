@@ -767,7 +767,8 @@ if (typeof window.verInforme !== 'function') {
 /* Acordeón del menú lateral (fallback). Si el tema ya cargó metisMenu, no hace nada. */
 (function(){
   function run(){
-    if (window.jQuery && jQuery.fn && typeof jQuery.fn.metisMenu === 'function') return;
+    // Si la página carga el bundle del tema, metisMenu maneja el menú: no duplicamos manejadores.
+    if (document.querySelector('script[src*="assets/scripts/main.js"]')) return;
     var nav = document.querySelector('.vertical-nav-menu');
     if (!nav) return;
     nav.querySelectorAll('li > ul').forEach(function(sub){
