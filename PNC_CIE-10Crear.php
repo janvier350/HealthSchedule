@@ -70,7 +70,7 @@ $totalCount = (int)$conexion->query("SELECT COUNT(*) c FROM ENFE_DIAG_COD")->fet
     <title><?php te('icd.pageTitle'); ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="./main.css?v=dyn2" rel="stylesheet">
+    <link href="./main.css?v=dyn3" rel="stylesheet">
     <script src="js/jquery.min.js"></script>
     <style>
         .badge-cat  { background:#eef1f6; color:#33475b; font-weight:600; }

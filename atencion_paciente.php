@@ -289,7 +289,7 @@ $firmaImg     = trim($d['USR_FIRMA_IMG'] ?? '') !== '' ? $d['USR_FIRMA_IMG'] : (
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
     <link href="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
-    <link href="main.css?v=dyn2" rel="stylesheet">
+    <link href="main.css?v=dyn3" rel="stylesheet">
     <script src="js/jquery.min.js"></script>
     <style>
         .unit-toggle .btn { padding: 2px 8px; font-size: 0.78rem; }

@@ -42,7 +42,7 @@ $errMsg = trim($_GET['err'] ?? '');
     <script src="js/jquery.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-    <link href="./main.css?v=dyn2" rel="stylesheet">
+    <link href="./main.css?v=dyn3" rel="stylesheet">
     <style>
         .seg-card { border:1px solid #e6e9f0; border-radius:10px; }
         .seg-card .seg-head { background:#f6f8fc; border-bottom:1px solid #e6e9f0; padding:8px 12px; border-radius:10px 10px 0 0; }

@@ -29,7 +29,7 @@ $conexion=conectarse();
     <link href='./fullcalendar/main.css' rel='stylesheet' />
     <script src='./fullcalendar/main.js'></script>
     <script src="./js/calendar.js?2"></script>
-    <link href="./main.css?v=dyn2" rel="stylesheet"></head>
+    <link href="./main.css?v=dyn3" rel="stylesheet"></head>
 <body>
 <div class="app-container app-theme-white body-tabs-shadow fixed-sidebar fixed-header">
         

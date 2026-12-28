@@ -115,7 +115,7 @@ $base = $paletas[$idSel]['colores'] ?? ($paletas ? reset($paletas)['colores'] : 
     <title>Colores de estados</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="./main.css?v=dyn2" rel="stylesheet">
+    <link href="./main.css?v=dyn3" rel="stylesheet">
     <script src="js/jquery.min.js"></script>
     <style>
         .paleta-card{ border:2px solid #e6e9f0; border-radius:10px; transition:.15s; }

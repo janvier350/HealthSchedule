@@ -52,7 +52,7 @@ $result = $conexion->query($sql);
     <title><?php te('hist.pageTitle'); ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
-    <link href="main.css?v=dyn2" rel="stylesheet">
+    <link href="main.css?v=dyn3" rel="stylesheet">
     <script src="js/jquery.min.js"></script>
 </head>
 <body>
