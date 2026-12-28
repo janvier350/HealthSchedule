@@ -95,7 +95,7 @@ if (($conexion->query("SHOW TABLES LIKE 'bill_items'")->num_rows ?? 0) > 0) {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="./main.css?v=dyn2" rel="stylesheet">
+    <link href="./main.css?v=dyn3" rel="stylesheet">
     <script src="js/jquery.min.js"></script>
     <style>.select2-container{width:100%!important}.select2-container .select2-selection--single{height:calc(2.375rem + 2px);display:flex;align-items:center}</style>
 </head>

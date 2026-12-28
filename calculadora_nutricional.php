@@ -24,7 +24,7 @@ $rol = strtoupper($_SESSION['rol']);
     <title><?php te('nc.pageTitle'); ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="./main.css?v=dyn2" rel="stylesheet">
+    <link href="./main.css?v=dyn3" rel="stylesheet">
     <script src="js/jquery.min.js"></script>
     <style>
         .nc-card { background:#fff; border:1px solid #e5e7eb; border-radius:8px; padding:1rem; }

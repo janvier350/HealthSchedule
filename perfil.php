@@ -62,7 +62,7 @@ $iniciales = strtoupper(substr($u['NOMBRES'] ?? '', 0, 1) . substr($u['APELLIDOS
     <title><?php te('profile.title'); ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="./main.css?v=dyn2" rel="stylesheet">
+    <link href="./main.css?v=dyn3" rel="stylesheet">
     <script src="js/jquery.min.js"></script>
     <style>
         .avatar-lg {

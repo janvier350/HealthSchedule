@@ -274,8 +274,8 @@ if ((int)($conexion->query("SHOW TABLES LIKE 'ausencias_doctor'")->num_rows ?? 0
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/css/select2-bootstrap-5-theme.min.css" rel="stylesheet">
-    <link href="./fullcalendar/main.css?v=dyn2" rel="stylesheet">
-    <link href="./main.css?v=dyn2" rel="stylesheet">
+    <link href="./fullcalendar/main.css?v=dyn3" rel="stylesheet">
+    <link href="./main.css?v=dyn3" rel="stylesheet">
     <script src="js/jquery.min.js"></script>
     <style>
         /* ── Modal Agendar Cita: campos claros y con borde (independiente del CDN) ── */
