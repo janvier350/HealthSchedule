@@ -1186,7 +1186,7 @@ const ATT = {
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
 <script type="text/javascript" src="./assets/scripts/main.js"></script>
-<script src="js/who_growth.js"></script>
+<script src="js/who_growth.js?v=<?php echo @filemtime(__DIR__.'/js/who_growth.js'); ?>"></script>
 <script src="js/cdc_growth.js"></script>
 <script src="js/nutri_calc.js?v=<?php echo @filemtime(__DIR__.'/js/nutri_calc.js'); ?>"></script>
 <script src="js/nutri_calc_ui.js?v=<?php echo @filemtime(__DIR__.'/js/nutri_calc_ui.js'); ?>"></script>
@@ -1840,6 +1840,21 @@ function calcularIMC(){
             var label = ATT.imc[r.key] || r.label;
             est.text(label).attr('class', 'badge p-2 d-block fs-6 ' + r.badgeClass)
                .attr('title', 'z=' + r.z.toFixed(2) + '  ·  P' + r.percentile.toFixed(1) + '  ·  WHO 2-19');
+            return;
+        }
+    }
+    // Pediátrico (0-2 años / 0-23 meses): insignia de estado con OMS IMC-para-edad 0-2.
+    // La tabla detallada (2-19) no aplica a menores de 2 años; aquí solo se calcula el ESTADO.
+    if (window.WHO_BMI && meses !== null && meses >= 0 && meses < 24 && (sexIdx === 0 || sexIdx === 1)) {
+        renderPediatricAssessment(sexIdx, meses, 0, 0); // ocultar la tarjeta 2-19
+        var r0 = WHO_BMI.classify(sexIdx, meses, imcNum);
+        if (r0) {
+            if (imcNum >= 35 && r0.key !== 'severeObesity') {
+                r0.key = 'severeObesity'; r0.label = 'Severe obesity'; r0.badgeClass = 'bg-dark';
+            }
+            var label0 = ATT.imc[r0.key] || r0.label;
+            est.text(label0).attr('class', 'badge p-2 d-block fs-6 ' + r0.badgeClass)
+               .attr('title', 'z=' + r0.z.toFixed(2) + '  ·  P' + r0.percentile.toFixed(1) + '  ·  WHO 0-2');
             return;
         }
     }
